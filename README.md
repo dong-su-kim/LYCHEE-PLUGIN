@@ -75,15 +75,17 @@ https://raw.githubusercontent.com/dong-su-kim/LYCHEE-PLUGIN/main/index.json
 
 1. GitHub에서 리치를 설치한 사용자 저장소를 열고 [Actions] 탭을 누릅니다.
 2. [플러그인 설치]를 선택하고 [Run workflow]를 누릅니다.
-3. 카탈로그 id(예: `poll`) 또는 플러그인 폴더 주소(예: `https://github.com/dong-su-kim/LYCHEE-PLUGIN/tree/main/plugins/poll`)를 입력하고 실행합니다.
+3. 카탈로그 id(예: `poll`), 카탈로그 주소#id(예: `https://github.com/dong-su-kim/LYCHEE-PLUGIN#poll`), 또는 플러그인 폴더 주소(예: `https://github.com/dong-su-kim/LYCHEE-PLUGIN/tree/main/plugins/poll`)를 입력하고 실행합니다.
 
-카탈로그 id로 설치하려면 사용자 저장소의 `wrangler.toml`에 있는 PLUGIN_CATALOG에 카탈로그 주소가 있어야 합니다. 사이트에서 추가한 다른 카탈로그의 코드형 플러그인은 [카탈로그 목록 보기]의 플러그인 칸에 표시되는 폴더 주소를 [복사]해 3단계에 붙여 넣습니다. 자세한 내용은 리치 설명서 7장에 있습니다.
+카탈로그 id로 설치하려면 사용자 저장소의 `wrangler.toml`에 있는 PLUGIN_CATALOG에 카탈로그 주소가 있어야 합니다. 사이트에서 추가한 다른 카탈로그의 코드형 플러그인은 [카탈로그 목록 보기]의 플러그인 칸에 표시되는 `카탈로그 주소#id`를 [복사]해 3단계에 붙여 넣습니다.
+
+카탈로그 id나 카탈로그 주소#id로 설치하면 리치는 받은 파일을 카탈로그에 적힌 sha256 값(6장)과 맞춰 보고, 다르면 설치하지 않습니다. 폴더 주소로 설치하면 맞춰 보지 않습니다. 자세한 내용은 리치 설명서 7장에 있습니다.
 
 ### 2.4 업데이트
 
 - 사이트의 [더보기] > [플러그인]을 열면 새 버전이 있는 플러그인에 '새 버전'이 표시됩니다. 추가한 모든 카탈로그에서 찾습니다.
 - 설정형은 그 칸의 [업데이트]를 누릅니다.
-- 코드형은 사용자 저장소의 Actions → [플러그인 모두 업데이트]를 실행합니다. 설치한 코드형 플러그인을 모두 받은 곳(`plugins/<id>/source.json`)에서 다시 받습니다. 하나만 바꾸려면 [플러그인 설치]에 그 id를 다시 넣습니다.
+- 코드형은 사용자 저장소의 Actions → [플러그인 모두 업데이트]를 실행합니다. 설치한 코드형 플러그인을 모두 받은 곳(`plugins/<id>/source.json`)에서 다시 받습니다. 카탈로그로 설치한 플러그인은 이때도 카탈로그의 해시와 맞춰 봅니다. 하나만 바꾸려면 [플러그인 설치]에 그 id를 다시 넣습니다.
 - 플러그인 새 판이 리치 본체의 새 기능을 쓰는 경우가 있으니, 리치의 [업데이트 받기]를 먼저 실행합니다.
 
 ## 3. 공통 형식(`plugin.json`)
@@ -400,7 +402,8 @@ lychee.plugin('char-profile-plus', api => ({
   "name": "리치 플러그인 모음",
   "plugins": [
     { "id": "poll", "name": "투표", "version": "1.0.0", "kind": "code", "author": "리치",
-      "description": "글에 [투표](항목1, 항목2)를 쓰면 글 아래에 투표 칸이 생겨요.", "path": "plugins/poll" }
+      "description": "글에 [투표](항목1, 항목2)를 쓰면 글 아래에 투표 칸이 생겨요.", "path": "plugins/poll",
+      "sha256": { "plugin.json": "…", "server.js": "…", "client.js": "…", "style.css": "…" } }
   ]
 }
 ```
@@ -408,5 +411,12 @@ lychee.plugin('char-profile-plus', api => ({
 - `path`는 `index.json`이 있는 곳에서부터의 플러그인 폴더 경로입니다. 리치는 `path` 아래의 `plugin.json`과, 거기에 적힌 파일을 받습니다.
 - 카탈로그의 `id`, `name`, `version`, `kind`, `description`, `requires`(함께 필요한 플러그인)는 목록에 보이는 값입니다. 실제 설치 내용은 각 폴더의 `plugin.json`을 따릅니다. 두 곳의 값을 같게 맞춥니다.
 - 새 판을 내려면 `plugin.json`과 `index.json`의 `version`을 함께 올립니다. 리치는 설치한 판과 카탈로그의 판을 비교해(숫자 판은 `1.10.0` > `1.9.2`처럼 비교) 플러그인 화면에 '새 버전'을 표시합니다. 사용자는 설정형은 그 칸의 [업데이트]로, 코드형은 Actions의 [플러그인 모두 업데이트](또는 [플러그인 설치]에 같은 id)로 새 판을 받습니다.
+- `sha256`은 플러그인 파일별 해시입니다. 코드형 플러그인을 설치·업데이트할 때 리치가 받은 파일과 맞춰 보고, 다르면 설치하지 않습니다. 플러그인 파일을 고친 뒤에는 다음 명령으로 다시 적습니다.
+
+```bash
+node tools/hash-index.mjs
+```
+
+- 저장소의 [카탈로그 해시 확인] 작업(`.github/workflows/check-index.yml`)은 올릴 때마다 `node tools/hash-index.mjs --check`로 해시가 파일과 맞는지, `index.json`과 `plugin.json`의 판이 같은지 확인합니다. 맞지 않으면 실패로 표시됩니다.
 - 저장소는 공개(Public)여야 합니다. 리치는 로그인 없이 파일을 받습니다.
 - 사용자는 사이트에 GitHub 저장소 주소만 넣어도 됩니다. 리치는 `https://github.com/<사용자 이름>/<저장소>`를 그 저장소 기본 브랜치의 `index.json` 주소로 바꿉니다. `index.json`을 저장소 맨 위가 아닌 폴더에 두었다면 그 폴더 주소(`…/tree/main/<폴더>`)를 알려 줍니다.
