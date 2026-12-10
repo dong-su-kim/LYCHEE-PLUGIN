@@ -46,7 +46,7 @@
   - 이미지형: 글에 붙은 첫 사진을 크게 보여 줍니다. 사진이 없는 글이나 열람 주의 글은 발췌형 카드로 대신합니다.
   - 발췌형: 본문 앞부분과 글쓴이 이름·프로필 사진을 담은 1200×630 카드입니다. 글쓴이가 공개 링크를 켤 때 브라우저가 그려 올리고, 글을 고친 뒤 공유 창을 열면 다시 그립니다. 카드를 만들기 전에는 글쓴이 프로필 사진이 작게 보입니다.
   - [설정 → 플러그인]의 이 플러그인 칸에서 사이트 기본 방식과 카드 색(배경·글자)을 정하고, 글쓴이는 공유 창에서 링크마다 방식을 바꿀 수 있습니다.
-  - 공개 링크를 끄면 카드 이미지도 지웁니다. 카드 이미지는 링크 미리보기를 만드는 쪽이 읽어 가야 해서 로그인 없이 열리는 파일로 저장합니다.
+  - 공개 링크를 끄면 카드 이미지도 지웁니다. 글을 지웠거나 그때 지우지 못한 카드는 하루 한 번 정리합니다. 카드 이미지는 링크 미리보기를 만드는 쪽이 읽어 가야 해서 로그인 없이 열리는 파일(주소를 짐작할 수 없는 무작위 이름)로 저장합니다.
   - SNS는 미리보기를 한동안 기억합니다. 방식을 바꾼 뒤 예전 미리보기가 보이면 그 SNS의 미리보기 새로고침 도구를 쓰거나 공개 링크를 껐다 켜서 새 링크를 만드세요.
 
 ## 2. 설치
@@ -207,6 +207,8 @@ export default {
   async decoratePosts(ctx, posts) { /* … */ },
   // 공개 링크(/p/번호-열쇠)를 SNS가 읽을 때 보여 줄 미리보기(로그인 없음)
   async sharePreview(ctx, info) { return { title, description, image: { url, width, height, alt }, large: true }; },
+  // 하루 한 번(예약 작업) 정리할 것. ctx.me는 null
+  async daily(ctx) { /* 지운 글에 딸린 공개 파일 지우기 등 */ },
 };
 ```
 
@@ -215,6 +217,7 @@ export default {
 | `api.<이름>(ctx, …인자)` | 화면의 `api.call('<이름>', …)` | 인자는 8개까지. 돌려준 값은 JSON으로 화면에 갑니다 |
 | `botCommands[].run(match, { randInt })` | 봇을 부른 글에 `pattern`이 있을 때 | 문자열 한 줄을 돌려줍니다. 기본 명령과 같은 자리는 건너뜁니다 |
 | `decoratePosts(ctx, posts)` | 첫 화면, 목록, 타래, 동기화로 글을 보낼 때 | 한 번에 받을 수 있게 `ctx.kv.getMany`를 씁니다 |
+| `daily(ctx)` | 하루 한 번(Cloudflare 예약 작업) | 정리 작업용. 로그인한 사람이 없으므로 `ctx.me`는 `null`이고 `ctx.touch()`는 다음 동기화 때 반영됩니다. 한 번에 너무 많은 일을 하지 않도록 나눠서 처리합니다 |
 | `sharePreview(ctx, info)` | SNS·메신저가 공개 링크(`/p/번호-열쇠`)를 읽을 때 | `info`: `{ url, siteUrl, siteTitle, post: { id, userId, au, cw, text, createdAt, editedAt, media: [{ url, width, height, alt }] }, author: { displayName, handle, avatarUrl, color }, auName }`. `text`는 굵게·기울임 기호를 뺀 본문, `cw`는 내용 경고입니다. 켜진 플러그인 중 처음으로 값을 돌려준 것을 씁니다. `null`이면 사이트 이름과 로고만 보입니다. `large: true`면 큰 이미지 미리보기입니다. `ctx.me`는 `null`입니다 |
 
 `ctx`로 쓸 수 있는 것은 다음과 같습니다.

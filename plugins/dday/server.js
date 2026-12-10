@@ -17,7 +17,8 @@ export function validDate(s) {
 function imageUrl(v) {
   v = String(v == null ? '' : v).trim();
   if (!v) return '';
-  if (v.length > 500 || !/^https:\/\/[^\s"'<>()\;{}`]+$/.test(v)) throw new Error('배경 이미지 주소는 https://로 시작하고 따옴표·괄호·공백이 없어야 합니다.');
+  // CSS(url(…))에 들어가므로 따옴표·괄호·세미콜론·중괄호·역슬래시를 막습니다(꾸미기의 주소 검사와 같은 규칙)
+  if (v.length > 500 || !/^https:\/\/[^\s"'<>()\\;{}`]+$/.test(v)) throw new Error('배경 이미지 주소는 https://로 시작하고 따옴표·괄호·공백이 없어야 합니다.');
   return v;
 }
 export function cleanItem(x) {

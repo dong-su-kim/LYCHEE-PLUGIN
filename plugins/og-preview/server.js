@@ -46,10 +46,11 @@ async function saveLink(ctx, id, link) {
   if (link.mode || link.card) await ctx.kv.put('l:' + id, link);
   else await ctx.kv.del('l:' + id);
 }
+/** 카드 파일 이름의 무작위 부분(주소를 짐작할 수 없게, 16자) */
 function randName() {
-  const a = new Uint8Array(9);
+  const a = new Uint8Array(16);
   crypto.getRandomValues(a);
-  return Array.from(a, b => (b % 36).toString(36)).join('');
+  return Array.from(a, b => '0123456789abcdefghijklmnopqrstuv'[b & 31]).join('');
 }
 
 export default {
@@ -101,6 +102,29 @@ export default {
       await saveLink(ctx, p.id, link);
       return view(ctx, await cfgOf(ctx), link, p);
     },
+  },
+
+  /**
+   * 하루 한 번: 지운 글이나 공개 링크를 끈 글의 카드를 지웁니다.
+   * 보통은 링크를 끌 때 화면이 지우지만, 글을 지웠거나 그때 지우지 못한 카드가 바깥에 남지 않도록 합니다.
+   */
+  async daily(ctx) {
+    const keys = (await ctx.kv.list('l:')).slice(0, 300);
+    const links = keys.length ? await ctx.kv.getMany(keys) : {};
+    const used = new Set();
+    for (const k of keys) {
+      const link = links[k];
+      if (!link || !link.card) continue;
+      const id = Number(k.slice(2));
+      const p = await ctx.post(id);
+      if (p && !p.deleted && p.pub) { used.add(link.card); continue; }
+      await ctx.files.del(link.card);
+      delete link.card;
+      delete link.ed;
+      await saveLink(ctx, id, link);
+    }
+    // 어느 글에도 이어지지 않은 카드 파일(올리다 만 것 등). 목록을 다 본 경우에만
+    if (keys.length < 300) for (const f of await ctx.files.list()) if (!used.has(f)) await ctx.files.del(f);
   },
 
   /** /p/번호-열쇠 를 SNS가 읽을 때(로그인 없음) */
