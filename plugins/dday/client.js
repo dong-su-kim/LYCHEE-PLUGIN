@@ -192,24 +192,24 @@ lychee.plugin('dday', api => {
     });
   }
 
-  /** 오늘 기준으로 카드를 그림 파일(1080×1080)로 저장 */
+  /** 이미지로 저장: 1920×1080(16:9) PNG. 남은 날·지난 날은 저장하는 날 기준으로 계산합니다 */
   async function exportPng(it) {
-    const W = 1080;
+    const W = 1920, H = 1080;
     const cv = document.createElement('canvas');
-    cv.width = W; cv.height = W;
+    cv.width = W; cv.height = H;
     const g = cv.getContext('2d');
     const s = it.style || {};
     g.fillStyle = s.bg || '#f2e9e4';
-    g.fillRect(0, 0, W, W);
+    g.fillRect(0, 0, W, H);
     let missed = false;
     if (s.image) {
       const img = await api.loadImage(s.image);
       if (img) {
         const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
-        const k = Math.max(W / iw, W / ih);
-        g.drawImage(img, (W - iw * k) / 2, (W - ih * k) / 2, iw * k, ih * k);
+        const k = Math.max(W / iw, H / ih);
+        g.drawImage(img, (W - iw * k) / 2, (H - ih * k) / 2, iw * k, ih * k);
         g.fillStyle = `rgba(0,0,0,${(Number(s.dim) || 0) / 100})`;
-        g.fillRect(0, 0, W, W);
+        g.fillRect(0, 0, W, H);
       } else missed = true;
     }
     try { await document.fonts.ready; } catch (e) { /* 기본 글꼴로 */ }
@@ -220,26 +220,28 @@ lychee.plugin('dday', api => {
     g.fillStyle = s.ink || '#3a2e2c';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    const wrap = (text, y, size, weight, font, maxLines) => {
+    // 글자 단위로 줄 나눔(가운데 정렬), 그린 높이를 돌려줌
+    const lines = (text, size, weight, font, maxLines) => {
       g.font = `${weight} ${size}px ${font}`;
-      const words = Array.from(text);
-      const lines = [];
+      const out = [];
       let cur = '';
-      words.forEach(ch => { if (g.measureText(cur + ch).width > W - 160 && cur) { lines.push(cur); cur = ch; } else cur += ch; });
-      if (cur) lines.push(cur);
-      lines.slice(0, maxLines).forEach((l, i) => g.fillText(l, W / 2, y + i * size * 1.25));
-      return Math.min(lines.length, maxLines) * size * 1.25;
+      Array.from(text).forEach(ch => { if (g.measureText(cur + ch).width > W - 360 && cur) { out.push(cur); cur = ch; } else cur += ch; });
+      if (cur) out.push(cur);
+      return out.slice(0, maxLines);
     };
-    wrap(it.title, 330, 64, 600, disp, 2);
-    g.font = `700 210px ${disp}`;
-    g.fillText(v.big, W / 2, 560);
-    g.font = `500 44px ${ui}`;
-    g.fillText(dateLabel(it) + (v.sub ? ' · ' + v.sub : ''), W / 2, 730);
-    if (it.note) wrap(it.note, 810, 36, 400, ui, 2);
-    g.globalAlpha = 0.75;
-    g.font = `400 30px ${ui}`;
-    g.fillText(`오늘(${dotDate(today0())}) 기준`, W / 2, W - 70);
-    g.globalAlpha = 1;
+    // 가로 화면이라 위아래 여백이 좁으므로, 들어갈 줄 수를 먼저 세어 전체를 세로 가운데에 놓습니다
+    const titleL = lines(it.title, 72, 600, disp, 2);
+    const noteL = it.note ? lines(it.note, 40, 400, ui, 2) : [];
+    const blocks = [
+      { h: titleL.length * 90, draw: y => { g.font = `600 72px ${disp}`; titleL.forEach((l, i) => g.fillText(l, W / 2, y + 45 + i * 90)); } },
+      { h: 40 },
+      { h: 230, draw: y => { g.font = `700 230px ${disp}`; g.fillText(v.big, W / 2, y + 125); } },
+      { h: 36 },
+      { h: 60, draw: y => { g.font = `500 48px ${ui}`; g.fillText(dateLabel(it) + (v.sub ? ' · ' + v.sub : ''), W / 2, y + 30); } },
+    ];
+    if (noteL.length) blocks.push({ h: 30 }, { h: noteL.length * 52, draw: y => { g.font = `400 40px ${ui}`; noteL.forEach((l, i) => g.fillText(l, W / 2, y + 26 + i * 52)); } });
+    let y = (H - blocks.reduce((a, b) => a + b.h, 0)) / 2;
+    blocks.forEach(b => { if (b.draw) b.draw(y); y += b.h; });
     const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
     if (!blob) { api.toast('이미지를 만들지 못했습니다.'); return; }
     api.download(`디데이 ${it.title} ${dotDate(today0()).replace(/\./g, '')}.png`, blob);
