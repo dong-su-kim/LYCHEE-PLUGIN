@@ -1,0 +1,18 @@
+# 카탈로그 해시 확인: index.json에 적힌 파일별 sha256이 실제 플러그인 파일과 맞는지 봅니다.
+# 다르면 실패합니다. 플러그인 파일을 고친 뒤에는 node tools/hash-index.mjs 를 실행해 index.json을 함께 고쳐 주세요.
+name: 카탈로그 해시 확인
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: 해시 확인
+        run: node tools/hash-index.mjs --check
