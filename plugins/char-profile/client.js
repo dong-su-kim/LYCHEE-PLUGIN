@@ -1,6 +1,9 @@
 // 간단 프로필 플러그인(화면)
-// - 프로필 화면의 '소개' 탭: 그 구분에서 그 사람의 카드(본인만 고침). '모든 글'에서는 기본 구분의 카드
+// - 프로필 화면의 탭 줄에 [소개] 단추: 누르면 그 사람의 소개 페이지(그 구분에서의 카드, 본인만 고침)
 // - '프로필 모음' 화면: 구분마다 멤버 카드와 별도 페이지(NPC 등, 두 사람 모두 고침)
+// - 확장 칸: 다른 플러그인(예: 프로필 확장판)이 소개 페이지에 칸을 더할 수 있습니다
+//   top(머리 아래), body(카드 아래), edit(고치기 창), removed(별도 페이지를 지웠을 때)
+//   ctx: { au, kind: 'member' | 'page', key: 사람 번호나 페이지 id(글자), editable, name, color }
 
 lychee.plugin('char-profile', api => {
   const esc = api.esc;
@@ -25,19 +28,37 @@ lychee.plugin('char-profile', api => {
     api.local.set('au', au);
     return aus;
   };
+  /** 확장 칸 그리기: 무언가 그린 확장이 있으면 true */
+  const exts = async (name, box, ctx) => (api.renderExtensions ? (await api.renderExtensions(name, box, ctx)).some(r => r.result) : false);
 
-  // ── 프로필 화면의 '소개' 탭 ──
-  async function renderTab(box, p) {
-    const au = p.au == null ? 0 : p.au;
+  // ── 소개 페이지(프로필의 [소개] 단추) ──
+  async function renderCard(box, params) {
+    const uid = Number(params.id) || 0;
+    const aus = pickAu(params);
     const me = api.me();
-    const mine = me && me.id === p.uid;
-    box.innerHTML = '<div class="loading">불러오는 중…</div>';
-    const c = await api.call('get', au, p.uid);
-    const note = p.au == null && api.aus().length ? '<p class="hint-line cp-note">기본 구분의 소개입니다. 위에서 구분을 고르면 그 구분의 소개가 보입니다.</p>' : '';
-    const edit = mine ? `<div class="row cp-actions"><button type="button" class="btn" data-x="edit">${c ? '소개 수정' : '소개 작성'}</button></div>` : '';
-    box.innerHTML = note + (c ? cardHTML(c) : api.emptyHTML('아직 소개가 없습니다.', mine ? '이미지, 소개 글, 항목·내용 표로 이 구분의 캐릭터를 소개해 보세요.' : '')) + edit;
+    const mine = !!me && me.id === uid;
+    const who = api.persona(uid, st.au);
+    const c = await api.call('get', st.au, uid);
+    const ctx = { au: st.au, kind: 'member', key: String(uid), editable: mine, name: who.displayName, color: who.color };
+    box.innerHTML = `<div class="cp-page" style="--c:${esc(who.color)}">
+      <div class="cp-person">${api.avatarHTML(uid, st.au, 'lg')}
+        <div class="cp-person-name"><h3 class="cp-title">${esc(who.displayName)}</h3><span class="cp-handle">@${esc(who.handle)}</span></div>
+        ${aus.length ? auSelect(aus) : ''}</div>
+      <div class="cp-ext-top"></div>
+      <div class="cp-main"></div>
+      <div class="cp-ext-body"></div>
+      ${mine ? `<div class="row cp-actions"><button type="button" class="btn" data-x="edit">${c ? '소개 수정' : '소개 작성'}</button></div>` : ''}
+    </div>`;
+    const sel = box.querySelector('.cp-au select');
+    if (sel) sel.addEventListener('change', e => api.go('card', { au: Number(e.target.value), id: String(uid) }, { replace: true }));
+    const main = box.querySelector('.cp-main');
+    if (c) main.innerHTML = cardHTML(c);
+    const [top, body] = await Promise.all([exts('top', box.querySelector('.cp-ext-top'), ctx), exts('body', box.querySelector('.cp-ext-body'), ctx)]);
+    if (!c && !top && !body) {
+      main.innerHTML = api.emptyHTML('아직 소개가 없습니다.', mine ? '이미지, 소개 글, 항목·내용 표로 이 구분의 캐릭터를 소개해 보세요.' : '');
+    }
     const b = box.querySelector('[data-x="edit"]');
-    if (b) b.addEventListener('click', () => openEdit({ kind: 'mine', au, data: c }, () => renderTab(box, p)));
+    if (b) b.addEventListener('click', () => openEdit({ kind: 'mine', au: st.au, data: c, ctx }, () => renderCard(box, params)));
   }
 
   // ── 프로필 모음 ──
@@ -62,8 +83,9 @@ lychee.plugin('char-profile', api => {
         : '<p class="hint-line">NPC나 장소처럼 멤버가 아닌 것도 [페이지 추가]로 소개를 만들 수 있습니다.</p>'}
     </div>`;
     box.querySelector('.cp-au select').addEventListener('change', e => api.go('list', { au: Number(e.target.value) }, { replace: true }));
-    box.querySelector('[data-x="add"]').addEventListener('click', () => openEdit({ kind: 'page', au: st.au, data: null }, saved => api.go('view', { au: st.au, id: saved.id })));
-    box.querySelectorAll('[data-uid]').forEach(b => b.addEventListener('click', () => api.openProfile(Number(b.dataset.uid), st.au, 'card')));
+    box.querySelector('[data-x="add"]').addEventListener('click', () => openEdit({ kind: 'page', au: st.au, data: null, ctx: { au: st.au, kind: 'page', key: '', editable: true, name: '', color: '' } },
+      saved => api.go('view', { au: st.au, id: saved.id })));
+    box.querySelectorAll('[data-uid]').forEach(b => b.addEventListener('click', () => api.go('card', { au: st.au, id: b.dataset.uid })));
     box.querySelectorAll('[data-page]').forEach(b => b.addEventListener('click', () => api.go('view', { au: st.au, id: b.dataset.page })));
   }
   const tileSub = c => (c.rows && c.rows.length ? c.rows.slice(0, 2).map(r => `${r.k} ${r.v}`).join(' · ') : String(c.text || '').split('\n')[0]).slice(0, 60);
@@ -71,18 +93,33 @@ lychee.plugin('char-profile', api => {
   // ── 별도 페이지 하나 ──
   async function renderView(box, params) {
     pickAu(params);
-    const pg = await api.call('getPage', st.au, params.id);
+    let pg;
+    try { pg = await api.call('getPage', st.au, params.id); } catch (e) {
+      // 상대가 막 지운 페이지(또는 지우는 중에 다시 그림)
+      if (/삭제된 페이지/.test(api.errMsg(e))) { box.innerHTML = api.emptyHTML('삭제된 페이지입니다.', '프로필 모음에서 다른 페이지를 골라 주세요.'); return; }
+      throw e;
+    }
     api.setTitle(pg.title);
-    box.innerHTML = `<div class="cp-page">${cardHTML(pg, `<h3 class="cp-title">${esc(pg.title)}</h3><p class="cp-au-tag">${esc(api.auName(st.au))}</p>`)}
+    const ctx = { au: st.au, kind: 'page', key: pg.id, editable: true, name: pg.title, color: '' };
+    box.innerHTML = `<div class="cp-page">
+      <div class="cp-ext-top"></div>
+      ${cardHTML(pg, `<h3 class="cp-title">${esc(pg.title)}</h3><p class="cp-au-tag">${esc(api.auName(st.au))}</p>`)}
+      <div class="cp-ext-body"></div>
       <div class="row cp-actions"><button type="button" class="btn" data-x="edit">수정</button><button type="button" class="link-btn danger" data-x="del">삭제</button></div></div>`;
-    box.querySelector('[data-x="edit"]').addEventListener('click', () => openEdit({ kind: 'page', au: st.au, data: pg }, () => renderView(box, params)));
+    await Promise.all([exts('top', box.querySelector('.cp-ext-top'), ctx), exts('body', box.querySelector('.cp-ext-body'), ctx)]);
+    box.querySelector('[data-x="edit"]').addEventListener('click', () => openEdit({ kind: 'page', au: st.au, data: pg, ctx }, () => renderView(box, params)));
     box.querySelector('[data-x="del"]').addEventListener('click', async () => {
       if (!(await api.confirm(`‘${pg.title}’ 페이지를 삭제할까요?`, '삭제'))) return;
-      try { await api.call('removePage', st.au, pg.id); api.toast('페이지를 삭제했습니다.'); api.back(); } catch (ex) { api.toast(api.errMsg(ex)); }
+      try {
+        await api.call('removePage', st.au, pg.id);
+        for (const ex of api.extensions ? api.extensions('removed') : []) { try { await ex.hook.run(ctx); } catch (e) { console.error(e); } }
+        api.toast('페이지를 삭제했습니다.');
+        api.back();
+      } catch (ex) { api.toast(api.errMsg(ex)); }
     });
   }
 
-  /** 고치기 창. t: { kind: 'mine'|'page', au, data } */
+  /** 고치기 창. t: { kind: 'mine'|'page', au, data, ctx } */
   function openEdit(t, done) {
     const d = t.data || { title: '', image: '', text: '', rows: [] };
     const rows = (d.rows && d.rows.length ? d.rows : [{ k: '', v: '' }]).map(r => Object.assign({}, r));
@@ -100,11 +137,13 @@ lychee.plugin('char-profile', api => {
         <div class="cp-rows">${rows.map(rowHTML).join('')}</div>
         <button type="button" class="btn" data-x="addrow">줄 추가</button>
       </fieldset>
+      <div class="cp-ext-edit"></div>
       <p class="form-err" role="alert"></p>
       <div class="row"><button type="submit" class="btn btn-primary">저장</button></div>
     </form>`, m => {
       const f = m.querySelector('form');
       const box = f.querySelector('.cp-rows');
+      const extEdits = api.renderExtensions ? api.renderExtensions('edit', f.querySelector('.cp-ext-edit'), t.ctx) : Promise.resolve([]);
       const readRows = () => Array.from(box.querySelectorAll('.cp-row')).map(r => ({ k: r.querySelector('[name=k]').value.trim(), v: r.querySelector('[name=v]').value.trim() }));
       f.addEventListener('click', e => {
         const b = e.target.closest('[data-x]');
@@ -134,9 +173,14 @@ lychee.plugin('char-profile', api => {
         const card = { image: f.elements.image.value.trim(), text: f.elements.text.value, rows: readRows().filter(r => r.k || r.v) };
         btn.disabled = true;
         try {
+          // 확장 칸의 값을 먼저 검사(틀린 값이 있으면 아무것도 저장하지 않음)
+          const edits = (await extEdits).map(x => x.result).filter(x => x && typeof x.save === 'function');
+          for (const x of edits) if (typeof x.check === 'function') x.check();
           let saved;
           if (t.kind === 'mine') saved = await api.call('saveMine', t.au, card);
           else saved = await api.call('savePage', t.au, Object.assign(card, { id: t.data ? t.data.id : '', title: f.elements.title.value }));
+          const key = t.kind === 'mine' ? t.ctx.key : saved.id;
+          for (const x of edits) await x.save({ au: t.au, kind: t.ctx.kind, key });
           api.closeModal();
           api.toast('저장했습니다.');
           if (done) done(saved);
@@ -146,12 +190,15 @@ lychee.plugin('char-profile', api => {
   }
 
   return {
-    menu: [{ page: 'list', label: '프로필 모음', icon: 'card' }],
+    menu: [{ page: 'list', label: '프로필 모음', icon: 'card', desc: '구분마다 멤버 소개와 NPC 같은 별도 페이지' }],
     auLinks: [{ page: 'list', label: '프로필 모음' }],
-    profileTabs: [{ id: 'card', label: '소개', render: renderTab }],
+    // 프로필 탭 줄의 [소개] 단추(예전 리치에서는 아래 profileTabs의 '소개' 탭으로 보입니다)
+    profileButtons: [{ page: 'card', label: '소개' }],
+    profileTabs: [{ id: 'card', label: '소개', render: (box, p) => renderCard(box, { au: p.au == null ? 0 : p.au, id: String(p.uid) }) }],
     pages: {
-      list: { title: () => '프로필 모음', nav: 'list', render: renderList, refresh: renderList },
-      view: { title: () => '프로필', nav: 'list', render: renderView, refresh: renderView },
+      list: { title: () => '프로필 모음', render: renderList, refresh: renderList },
+      view: { title: () => '프로필', render: renderView, refresh: renderView },
+      card: { title: p => `${api.persona(Number(p.id) || 0, p.au || 0).displayName} 소개`, profile: true, render: renderCard, refresh: renderCard },
     },
   };
 });

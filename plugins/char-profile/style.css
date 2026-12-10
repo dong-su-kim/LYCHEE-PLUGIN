@@ -36,3 +36,11 @@
   .cp-img { max-width: 320px; }
   .cp-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 }
+
+/* 소개 페이지(프로필의 [소개] 단추) */
+.cp-person { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin-bottom: 18px; }
+.cp-person-name { display: grid; min-width: 0; flex: 1; }
+.cp-handle { color: var(--muted); font-size: 0.9333rem; }
+.cp-ext-top:not(:empty) { margin-bottom: 18px; }
+.cp-ext-body:not(:empty) { margin-top: 22px; display: grid; gap: 22px; }
+.cp-ext-edit:empty { display: none; }

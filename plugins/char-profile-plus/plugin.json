@@ -1,0 +1,14 @@
+{
+  "lychee": 1,
+  "id": "char-profile-plus",
+  "name": "프로필 확장판",
+  "version": "1.0.0",
+  "author": "리치",
+  "description": "간단 프로필의 소개 페이지에 테마곡(유튜브), 제목 붙은 글 칸, 스테이터스 그래프(다각형·막대)를 더합니다. 간단 프로필이 있어야 설치할 수 있습니다.",
+  "kind": "code",
+  "requires": ["char-profile"],
+  "server": "server.js",
+  "client": "client.js",
+  "style": "style.css",
+  "permissions": []
+}
