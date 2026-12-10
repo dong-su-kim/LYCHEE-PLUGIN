@@ -247,7 +247,7 @@ lychee.plugin('dday', api => {
   }
 
   return {
-    menu: [{ page: 'list', label: '디데이', icon: 'calendar' }],
+    menu: [{ page: 'list', label: '디데이', icon: 'calendar', desc: '구분마다 남은 날·지난 날 카드' }],
     auLinks: [{ page: 'list', label: '디데이' }],
     pages: {
       list: {

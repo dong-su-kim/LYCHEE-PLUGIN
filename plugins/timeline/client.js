@@ -148,7 +148,7 @@ lychee.plugin('timeline', api => {
   }
 
   return {
-    menu: [{ page: 'list', label: '연표', icon: 'timeline' }],
+    menu: [{ page: 'list', label: '연표', icon: 'timeline', desc: '구분마다 연도·월 순서의 사건' }],
     auLinks: [{ page: 'list', label: '연표' }],
     pages: {
       list: {

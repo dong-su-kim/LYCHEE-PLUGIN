@@ -1,0 +1,55 @@
+/* 프로필 확장판 플러그인 */
+.cpp-h { margin: 0 0 8px; font-size: 1rem; font-family: var(--font-display); }
+
+/* 테마곡: CD 모양 썸네일 + 곡명·아티스트 */
+.cpp-song { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); max-width: 420px; }
+.cpp-disc { position: relative; flex: none; width: 60px; height: 60px; padding: 0; border-radius: 50%; overflow: hidden; background: var(--sunk); box-shadow: 0 0 0 1px var(--rule), inset 0 0 0 2px rgba(255, 255, 255, .25); }
+.cpp-disc img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.35); }
+.cpp-disc::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, transparent 30%, rgba(255, 255, 255, .18) 31%, transparent 33%, transparent 60%, rgba(0, 0, 0, .12) 100%); }
+.cpp-hole { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 3px rgba(0, 0, 0, .18); z-index: 1; }
+.is-playing .cpp-disc { animation: cpp-spin 4s linear infinite; }
+@keyframes cpp-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .is-playing .cpp-disc { animation: none; } }
+.cpp-song-text { display: grid; min-width: 0; flex: 1; }
+.cpp-song-text b, .cpp-song-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cpp-song-text span { color: var(--muted); font-size: 0.8667rem; }
+.cpp-play { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--c, var(--accent)); color: #fff; }
+.cpp-icon { width: 0; height: 0; margin-left: 3px; border-style: solid; border-width: 7px 0 7px 12px; border-color: transparent transparent transparent currentColor; }
+.is-playing .cpp-icon { width: 12px; height: 12px; margin: 0; border: 0; background: currentColor; border-radius: 2px; }
+/* 유튜브 플레이어는 허용되는 가장 작은 크기(높이 200px) */
+.cpp-player { margin-top: 8px; width: 100%; max-width: 356px; height: 200px; border-radius: 10px; overflow: hidden; background: #000; }
+.cpp-player iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+/* 글 칸 */
+.cpp-sec .cp-text { margin: 0; }
+
+/* 스테이터스 */
+.cpp-radar { display: block; width: 100%; max-width: 380px; height: auto; overflow: visible; }
+.cpp-grid { fill: none; stroke: var(--rule); stroke-width: 1; }
+.cpp-shape { fill: var(--sc, var(--accent)); fill-opacity: .22; stroke: var(--sc, var(--accent)); stroke-width: 2; stroke-linejoin: round; }
+.cpp-dot { fill: var(--sc, var(--accent)); }
+.cpp-label { fill: var(--ink); font-size: 13px; font-weight: 600; dominant-baseline: middle; }
+.cpp-val { fill: var(--muted); font-weight: 500; }
+/* 줄마다 칸 너비가 같도록 표처럼(이름 · 막대 · 값) */
+.cpp-bars { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; gap: 8px 10px; max-width: 480px; font-size: 0.9333rem; }
+.cpp-bar { display: contents; }
+.cpp-bar-v { text-align: right; }
+.cpp-bar-k { font-weight: 600; }
+.cpp-bar-track { height: 10px; border-radius: 5px; background: var(--sunk); overflow: hidden; }
+.cpp-bar-track span { display: block; height: 100%; border-radius: 5px; background: var(--sc, var(--accent)); }
+.cpp-bar-v { font-variant-numeric: tabular-nums; }
+.cpp-bar-v small { color: var(--muted); }
+
+/* 고치기 칸 */
+.cpp-fs { display: grid; gap: 8px; }
+.cpp-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.cpp-secs, .cpp-stat-rows { display: grid; gap: 10px; }
+.cpp-sec-row { display: grid; gap: 6px; }
+.cpp-sec-top { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 4px; align-items: center; }
+.cpp-stat-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.cpp-style { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.cpp-max { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.cpp-max input { width: 110px; }
+.cpp-fs .btn { justify-self: start; }
+.cpp-body, .cpp-edit { display: grid; gap: 22px; }
+.cpp-edit { gap: 16px; }
