@@ -31,6 +31,9 @@
       "sha256": { "plugin.json": "ce7693afa19814ed64a1226b6a1a3bf7551a4bbfd769e8bfeb63f100ce703a37", "server.js": "9c2abc3b154d0115df70f1eb4ec37c8a6d5809c93598015ab623929fe5d78251", "client.js": "d1775daa8daec7e4be44163606994caf60bf51937b4939697d1d2321d7d28341", "style.css": "f602848eb7e3cb0b0c4f889021e73312a03ac006a4e85c88c52af0cee7c02e4b" } },
     { "id": "og-preview", "name": "공개 링크 미리보기", "version": "1.0.1", "kind": "code", "author": "리치",
       "description": "공개 링크를 SNS·메신저에 올렸을 때 뜨는 미리보기. 이미지형(글의 첫 사진)과 발췌형(본문 앞부분·글쓴이 카드), 링크마다 바꾸기.", "path": "plugins/og-preview",
-      "sha256": { "plugin.json": "b0c623b9e651e66b48d912d31cd8d4748f89e96664de7439904c35746605a547", "server.js": "185626df174fb9383e7cd1dfa36d495ece75b22c56ae3ec0adfb2275089c0aa0", "client.js": "c9d00e831d1553e25b20afdad95b9510bf30fdfc4761b59cc460b33312bd1a9a", "style.css": "8613483ad65fdf97f16a9a7c3b317bca5de92f429768bba7264837870b53b669" } }
+      "sha256": { "plugin.json": "b0c623b9e651e66b48d912d31cd8d4748f89e96664de7439904c35746605a547", "server.js": "185626df174fb9383e7cd1dfa36d495ece75b22c56ae3ec0adfb2275089c0aa0", "client.js": "c9d00e831d1553e25b20afdad95b9510bf30fdfc4761b59cc460b33312bd1a9a", "style.css": "8613483ad65fdf97f16a9a7c3b317bca5de92f429768bba7264837870b53b669" } },
+    { "id": "poke", "name": "콕 찌르기", "version": "1.0.0", "kind": "code", "author": "리치",
+      "description": "멤버를 콕 찔러 부릅니다. 상대가 되찌를 때까지 다시 찌를 수 없고, 주고받은 횟수를 셉니다. 찔리면 앱 알림과 메뉴 숫자로 알려 줍니다.", "path": "plugins/poke",
+      "sha256": { "plugin.json": "3b46f2ec5e5edd8c2eec66fb640f2665a7604c92a9fe5bf1d622c7c1402592f3", "server.js": "3a9411be2590acd3762c75c170b64e59ff618fc53c4079917f000d656ccd4957", "client.js": "899e5691e5a88d1141530d292df4401091d815331bf59936b600a41e0c69e2f0", "style.css": "402cea6980e8ce07d2758810c42d8bc93f4f34d5794eeac10f11d3086d0e7f8b" } }
   ]
 }
