@@ -1,24 +1,35 @@
 /* 프로필 확장판 플러그인 */
 .cpp-h { margin: 0 0 8px; font-size: 1rem; font-family: var(--font-display); }
 
-/* 테마곡: CD 모양 썸네일 + 곡명·아티스트 */
-.cpp-song { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); max-width: 420px; }
-.cpp-disc { position: relative; flex: none; width: 60px; height: 60px; padding: 0; border-radius: 50%; overflow: hidden; background: var(--sunk); box-shadow: 0 0 0 1px var(--rule), inset 0 0 0 2px rgba(255, 255, 255, .25); }
+/* 테마곡: CD 모양 썸네일 + 「곡명 - 아티스트」 + [재생]·[정지] */
+.cpp-song { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); max-width: 460px; }
+.cpp-disc { position: relative; flex: none; width: 52px; height: 52px; padding: 0; border-radius: 50%; overflow: hidden; background: var(--sunk); box-shadow: 0 0 0 1px var(--rule), inset 0 0 0 2px rgba(255, 255, 255, .25); }
 .cpp-disc img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.35); }
 .cpp-disc::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, transparent 30%, rgba(255, 255, 255, .18) 31%, transparent 33%, transparent 60%, rgba(0, 0, 0, .12) 100%); }
-.cpp-hole { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 3px rgba(0, 0, 0, .18); z-index: 1; }
+.cpp-hole { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 3px rgba(0, 0, 0, .18); z-index: 1; }
 .is-playing .cpp-disc { animation: cpp-spin 4s linear infinite; }
 @keyframes cpp-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .is-playing .cpp-disc { animation: none; } }
-.cpp-song-text { display: grid; min-width: 0; flex: 1; }
-.cpp-song-text b, .cpp-song-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cpp-song-text span { color: var(--muted); font-size: 0.8667rem; }
-.cpp-play { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--c, var(--accent)); color: #fff; }
-.cpp-icon { width: 0; height: 0; margin-left: 3px; border-style: solid; border-width: 7px 0 7px 12px; border-color: transparent transparent transparent currentColor; }
-.is-playing .cpp-icon { width: 12px; height: 12px; margin: 0; border: 0; background: currentColor; border-radius: 2px; }
-/* 유튜브 플레이어는 허용되는 가장 작은 크기(높이 200px) */
-.cpp-player { margin-top: 8px; width: 100%; max-width: 356px; height: 200px; border-radius: 10px; overflow: hidden; background: #000; }
-.cpp-player iframe { width: 100%; height: 100%; border: 0; display: block; }
+.cpp-song-text { margin: 0; min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cpp-song-text span { color: var(--muted); }
+.cpp-ctl { flex: none; display: flex; gap: 6px; }
+.cpp-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); font-size: .8667rem; font-weight: 500; }
+.cpp-btn[data-x="play"] { background: var(--c, var(--accent)); border-color: transparent; color: #fff; }
+.cpp-btn[aria-pressed="true"] { opacity: .72; }
+.cpp-btn:disabled { color: var(--faint); cursor: default; }
+.cpp-icon { flex: none; }
+.cpp-i-play { width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 8px; border-color: transparent transparent transparent currentColor; }
+.cpp-i-stop { width: 9px; height: 9px; background: currentColor; border-radius: 1.5px; }
+.cpp-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 420px) {
+  .cpp-song { flex-wrap: wrap; }
+  .cpp-song-text { flex-basis: calc(100% - 64px); }
+  .cpp-ctl { width: 100%; justify-content: flex-end; }
+}
+/* 유튜브 플레이어: 소리만 나도록 화면 밖에 둠(200×200 그대로, 숨기거나 0 크기로 만들면 브라우저가 멈출 수 있음) */
+.cpp-player { position: fixed; left: -10000px; top: 0; width: 200px; height: 200px; overflow: hidden; pointer-events: none; }
+.cpp-player:empty { display: none; }
+.cpp-player iframe { width: 200px; height: 200px; border: 0; display: block; }
 
 /* 글 칸 */
 .cpp-sec .cp-text { margin: 0; }

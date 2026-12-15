@@ -1,5 +1,5 @@
 // 간단 프로필 플러그인(화면)
-// - 프로필 화면의 탭 줄에 [소개] 단추: 누르면 그 사람의 소개 페이지(그 구분에서의 카드, 본인만 고침)
+// - 프로필 화면의 탭 줄에 [프로필] 단추: 누르면 그 사람의 프로필 페이지(그 구분에서의 카드, 본인만 고침)
 // - '프로필 모음' 화면: 구분마다 멤버 카드와 별도 페이지(NPC 등, 두 사람 모두 고침)
 // - 확장 칸: 다른 플러그인(예: 프로필 확장판)이 소개 페이지에 칸을 더할 수 있습니다
 //   top(머리 아래), body(카드 아래), edit(고치기 창), removed(별도 페이지를 지웠을 때)
@@ -31,7 +31,7 @@ lychee.plugin('char-profile', api => {
   /** 확장 칸 그리기: 무언가 그린 확장이 있으면 true */
   const exts = async (name, box, ctx) => (api.renderExtensions ? (await api.renderExtensions(name, box, ctx)).some(r => r.result) : false);
 
-  // ── 소개 페이지(프로필의 [소개] 단추) ──
+  // ── 프로필 페이지(프로필 탭 줄의 [프로필] 단추) ──
   async function renderCard(box, params) {
     const uid = Number(params.id) || 0;
     const aus = pickAu(params);
@@ -47,7 +47,7 @@ lychee.plugin('char-profile', api => {
       <div class="cp-ext-top"></div>
       <div class="cp-main"></div>
       <div class="cp-ext-body"></div>
-      ${mine ? `<div class="row cp-actions"><button type="button" class="btn" data-x="edit">${c ? '소개 수정' : '소개 작성'}</button></div>` : ''}
+      ${mine ? `<div class="row cp-actions"><button type="button" class="btn" data-x="edit">${c ? '프로필 수정' : '프로필 작성'}</button></div>` : ''}
     </div>`;
     const sel = box.querySelector('.cp-au select');
     if (sel) sel.addEventListener('change', e => api.go('card', { au: Number(e.target.value), id: String(uid) }, { replace: true }));
@@ -55,7 +55,7 @@ lychee.plugin('char-profile', api => {
     if (c) main.innerHTML = cardHTML(c);
     const [top, body] = await Promise.all([exts('top', box.querySelector('.cp-ext-top'), ctx), exts('body', box.querySelector('.cp-ext-body'), ctx)]);
     if (!c && !top && !body) {
-      main.innerHTML = api.emptyHTML('아직 소개가 없습니다.', mine ? '이미지, 소개 글, 항목·내용 표로 이 구분의 캐릭터를 소개해 보세요.' : '');
+      main.innerHTML = api.emptyHTML('아직 프로필이 없습니다.', mine ? '이미지, 소개 글, 항목·내용 표로 캐릭터 프로필을 작성할 수 있습니다.' : '');
     }
     const b = box.querySelector('[data-x="edit"]');
     if (b) b.addEventListener('click', () => openEdit({ kind: 'mine', au: st.au, data: c, ctx }, () => renderCard(box, params)));
@@ -74,13 +74,13 @@ lychee.plugin('char-profile', api => {
         const c = r.members[u.id];
         return `<button type="button" class="cp-tile" data-uid="${u.id}">
           ${c && c.image ? `<img src="${esc(c.image)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : `<span class="cp-tile-av">${api.avatarHTML(u.id, st.au, 'lg')}</span>`}
-          <b>${esc(p.displayName)}</b><small>${c ? esc(tileSub(c)) : '아직 소개가 없습니다'}</small></button>`;
+          <b>${esc(p.displayName)}</b><small>${c ? esc(tileSub(c)) : '아직 프로필이 없습니다'}</small></button>`;
       }).join('')}</div>
       <h3 class="cp-sec">별도 페이지</h3>
       ${r.pages.length ? `<div class="cp-grid">${r.pages.map(pg => `<button type="button" class="cp-tile" data-page="${esc(pg.id)}">
           ${pg.image ? `<img src="${esc(pg.image)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : `<span class="cp-tile-av cp-initial">${esc(Array.from(pg.title)[0] || '')}</span>`}
           <b>${esc(pg.title)}</b><small>${esc(tileSub(pg))}</small></button>`).join('')}</div>`
-        : '<p class="hint-line">NPC나 장소처럼 멤버가 아닌 것도 [페이지 추가]로 소개를 만들 수 있습니다.</p>'}
+        : '<p class="hint-line">NPC나 장소처럼 멤버가 아닌 것도 [페이지 추가]로 프로필 페이지를 만들 수 있습니다.</p>'}
     </div>`;
     box.querySelector('.cp-au select').addEventListener('change', e => api.go('list', { au: Number(e.target.value) }, { replace: true }));
     box.querySelector('[data-x="add"]').addEventListener('click', () => openEdit({ kind: 'page', au: st.au, data: null, ctx: { au: st.au, kind: 'page', key: '', editable: true, name: '', color: '' } },
@@ -127,7 +127,7 @@ lychee.plugin('char-profile', api => {
         <input name="k" maxlength="20" value="${esc(r.k)}" placeholder="항목" aria-label="항목">
         <input name="v" maxlength="200" value="${esc(r.v)}" placeholder="내용" aria-label="내용">
         <button type="button" class="icon-btn" data-x="rm" aria-label="이 줄 삭제">✕</button></div>`;
-    api.openModal(api.modalHead(t.kind === 'mine' ? '이 구분의 소개' : t.data ? '페이지 수정' : '페이지 추가') + `<form class="stack cp-form" novalidate>
+    api.openModal(api.modalHead(t.kind === 'mine' ? '이 구분의 프로필' : t.data ? '페이지 수정' : '페이지 추가') + `<form class="stack cp-form" novalidate>
       ${t.kind === 'page' ? `<label>페이지 이름 <small>예: NPC 이름, 장소</small><input name="title" maxlength="40" value="${esc(d.title || '')}"></label>` : ''}
       <label>이미지 <small>업로드하거나 https:// 주소를 입력합니다</small><input name="image" value="${esc(d.image || '')}" placeholder="https://…" spellcheck="false"></label>
       <div class="row"><span class="btn file-btn">이미지 업로드<input type="file" accept="image/*" name="file"></span>
@@ -192,13 +192,13 @@ lychee.plugin('char-profile', api => {
   return {
     menu: [{ page: 'list', label: '프로필 모음', icon: 'card', desc: '구분마다 멤버 소개와 NPC 같은 별도 페이지' }],
     auLinks: [{ page: 'list', label: '프로필 모음' }],
-    // 프로필 탭 줄의 [소개] 단추(예전 리치에서는 아래 profileTabs의 '소개' 탭으로 보입니다)
-    profileButtons: [{ page: 'card', label: '소개' }],
-    profileTabs: [{ id: 'card', label: '소개', render: (box, p) => renderCard(box, { au: p.au == null ? 0 : p.au, id: String(p.uid) }) }],
+    // 프로필 탭 줄의 [프로필] 단추(예전 리치에서는 아래 profileTabs의 '프로필' 탭으로 보입니다)
+    profileButtons: [{ page: 'card', label: '프로필' }],
+    profileTabs: [{ id: 'card', label: '프로필', render: (box, p) => renderCard(box, { au: p.au == null ? 0 : p.au, id: String(p.uid) }) }],
     pages: {
       list: { title: () => '프로필 모음', render: renderList, refresh: renderList },
       view: { title: () => '프로필', render: renderView, refresh: renderView },
-      card: { title: p => `${api.persona(Number(p.id) || 0, p.au || 0).displayName} 소개`, profile: true, render: renderCard, refresh: renderCard },
+      card: { title: p => `${api.persona(Number(p.id) || 0, p.au || 0).displayName} 프로필`, profile: true, render: renderCard, refresh: renderCard },
     },
   };
 });

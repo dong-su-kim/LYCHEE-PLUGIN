@@ -1,6 +1,6 @@
 // 프로필 확장판 플러그인(화면)
 // 간단 프로필(char-profile)의 확장 칸을 채웁니다.
-//   top: 테마곡(CD 모양 썸네일, 곡명·아티스트. 누르면 그 자리에서 작은 유튜브 플레이어로 재생)
+//   top: 테마곡(CD 모양 썸네일, 「곡명 - 아티스트」, [재생]·[정지]. 유튜브 플레이어는 화면 밖에서 소리만)
 //   body: 제목 붙은 글 칸들, 스테이터스(다각형 또는 막대그래프)
 //   edit: 간단 프로필의 고치기 창 아래에 세 가지 입력 칸
 lychee.plugin('char-profile-plus', api => {
@@ -23,36 +23,77 @@ lychee.plugin('char-profile-plus', api => {
   };
 
   // ── 테마곡 ──
+  // 유튜브 플레이어는 화면 밖(보이지 않는 자리)에 두고, 화면에는 「곡명 - 아티스트」와 [재생]·[정지]만 보입니다.
+  // 플레이어는 200×200 크기 그대로 화면 밖에 있어야 브라우저가 재생을 멈추지 않습니다(숨기면 멈출 수 있음).
+  // 영상이 끝나거나 재생할 수 없는 영상이면 유튜브가 보내는 알림(postMessage)을 받아 정지 상태로 돌립니다.
   const songUrl = s => 'https://youtu.be/' + s.id + (s.start ? '?t=' + s.start : '');
+  const songName = s => (s.title || '테마곡') + (s.artist ? ' - ' + s.artist : '');
+  const YT_ORIGINS = ['https://www.youtube-nocookie.com', 'https://www.youtube.com'];
+  const players = new Map(); // iframe.contentWindow → { stop, err }
+  window.addEventListener('message', e => {
+    if (!YT_ORIGINS.includes(e.origin)) return;
+    const h = players.get(e.source);
+    if (!h) return;
+    let d;
+    try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (x) { return; }
+    if (!d || typeof d !== 'object') return;
+    const state = d.event === 'onStateChange' ? d.info : d.event === 'infoDelivery' && d.info ? d.info.playerState : undefined;
+    if (state === 0) h.stop(); // 끝남
+    else if (d.event === 'onError') h.err(Number(d.info) || 0);
+  });
   function songHTML(s) {
     return `<div class="cpp-song">
-      <button type="button" class="cpp-disc" data-x="play" aria-label="테마곡 재생: ${esc(s.title || '테마곡')}">
+      <button type="button" class="cpp-disc" data-x="play" aria-label="테마곡 재생: ${esc(songName(s))}">
         <img src="https://i.ytimg.com/vi/${esc(s.id)}/mqdefault.jpg" alt="" referrerpolicy="no-referrer" loading="lazy"><span class="cpp-hole"></span></button>
-      <div class="cpp-song-text"><b>${esc(s.title || '테마곡')}</b>${s.artist ? `<span>${esc(s.artist)}</span>` : ''}</div>
-      <button type="button" class="cpp-play" data-x="play" aria-label="재생"><span class="cpp-icon" aria-hidden="true"></span></button>
+      <p class="cpp-song-text" title="${esc(songName(s))}"><b>${esc(s.title || '테마곡')}</b>${s.artist ? ` - <span>${esc(s.artist)}</span>` : ''}</p>
+      <div class="cpp-ctl" role="group" aria-label="테마곡">
+        <button type="button" class="cpp-btn" data-x="play" aria-pressed="false"><span class="cpp-icon cpp-i-play" aria-hidden="true"></span>재생</button>
+        <button type="button" class="cpp-btn" data-x="stop" disabled><span class="cpp-icon cpp-i-stop" aria-hidden="true"></span>정지</button>
+      </div>
+      <span class="cpp-live" role="status"></span>
     </div>
-    <div class="cpp-player" hidden></div>`;
+    <div class="cpp-player" aria-hidden="true"></div>`;
   }
   function bindSong(box, s) {
     const wrap = box.querySelector('.cpp-song');
     const player = box.querySelector('.cpp-player');
-    const stop = () => {
+    const live = box.querySelector('.cpp-live');
+    const playBtn = box.querySelector('.cpp-btn[data-x="play"]');
+    const stopBtn = box.querySelector('.cpp-btn[data-x="stop"]');
+    let win = null;
+    const stop = msg => {
+      if (win) players.delete(win);
+      win = null;
       player.innerHTML = '';
-      player.hidden = true;
       player.removeAttribute('data-pl-busy');
       wrap.classList.remove('is-playing');
-      box.querySelectorAll('[data-x="play"]').forEach(b => b.setAttribute('aria-label', b.classList.contains('cpp-play') ? '재생' : `테마곡 재생: ${s.title || '테마곡'}`));
+      playBtn.setAttribute('aria-pressed', 'false');
+      stopBtn.disabled = true;
+      live.textContent = msg || '';
     };
-    box.querySelectorAll('[data-x="play"]').forEach(b => b.addEventListener('click', () => {
-      if (wrap.classList.contains('is-playing')) { stop(); return; }
-      // 유튜브 규정상 재생 중에는 플레이어를 가리지 않고 보여 줍니다(허용되는 가장 작은 크기)
-      const src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(s.id)}?autoplay=1&playsinline=1&rel=0${s.start ? '&start=' + s.start : ''}`;
-      player.innerHTML = `<iframe src="${esc(src)}" title="${esc((s.title || '테마곡') + (s.artist ? ' - ' + s.artist : ''))}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
-      player.hidden = false;
+    const play = () => {
+      if (wrap.classList.contains('is-playing')) return;
+      const q = `autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${s.start ? '&start=' + s.start : ''}`;
+      const src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(s.id)}?${q}`;
+      player.innerHTML = `<iframe src="${esc(src)}" title="${esc(songName(s))}" width="200" height="200" tabindex="-1" allow="autoplay; encrypted-media"></iframe>`;
+      const fr = player.querySelector('iframe');
+      fr.addEventListener('load', () => {
+        win = fr.contentWindow;
+        players.set(win, {
+          stop: () => stop(),
+          err: code => { stop(code === 101 || code === 150 ? '이 영상은 다른 사이트에서 재생할 수 없게 되어 있습니다.' : '테마곡을 재생하지 못했습니다.'); api.toast(live.textContent); },
+        });
+        try { win.postMessage(JSON.stringify({ event: 'listening', id: 'cpp', channel: 'widget' }), 'https://www.youtube-nocookie.com'); } catch (x) { /* 끝난 뒤에도 정지 단추로 멈춤 */ }
+      }, { once: true });
       player.setAttribute('data-pl-busy', ''); // 재생 중에는 상대가 고쳐도 화면을 다시 그리지 않음
       wrap.classList.add('is-playing');
-      box.querySelectorAll('[data-x="play"]').forEach(x => x.setAttribute('aria-label', '정지'));
-    }));
+      playBtn.setAttribute('aria-pressed', 'true');
+      stopBtn.disabled = false;
+      live.textContent = `재생 중: ${songName(s)}`;
+    };
+    playBtn.addEventListener('click', play);
+    stopBtn.addEventListener('click', () => { stop('정지했습니다.'); playBtn.focus(); });
+    box.querySelector('.cpp-disc').addEventListener('click', () => (wrap.classList.contains('is-playing') ? stop('정지했습니다.') : play()));
   }
 
   // ── 스테이터스 ──
