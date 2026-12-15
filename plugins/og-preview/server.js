@@ -2,7 +2,9 @@
 // 공개 링크(/p/번호-열쇠)를 SNS·메신저가 읽어 갈 때 보여 줄 제목·설명·이미지를 정합니다.
 //   이미지형: 글에 붙은 첫 사진. 사진이 없거나 열람 주의(CW) 글이면 발췌형 카드로 대신합니다.
 //   발췌형: 글쓴이의 브라우저가 공개 링크를 켤 때 그려 올린 카드(본문 앞부분·글쓴이 이름·프로필 사진).
-// 저장: cfg = { mode, bg, ink }(사이트 기본값), l:<글 번호> = { mode(링크마다 고른 방식), card(카드 파일 이름), ed(카드를 그린 때의 수정 시각) }
+// 저장: cfg = { mode, bg, ink }(사이트 기본값),
+//   l:<글 번호> = { mode(링크마다 고른 방식), card(카드 파일 이름), ed(카드를 그린 때의 수정 시각), design(발췌 공유 화면에서 꾸민 모양) }
+// 발췌 이미지(정사각·세로 등)는 브라우저에서 그려 내려받거나 공유만 하므로 서버에 남지 않습니다.
 // 카드 이미지는 플러그인 공개 파일(ctx.files)이라 링크 미리보기를 만드는 곳에서 바로 읽어 갈 수 있습니다.
 const MODES = ['image', 'excerpt'];
 const HEX_RE = /^#[0-9a-f]{6}$/i;
@@ -15,6 +17,20 @@ export function cleanCfg(v) {
     mode: MODES.includes(v.mode) ? v.mode : DEFAULTS.mode,
     bg: HEX_RE.test(String(v.bg || '')) ? String(v.bg).toLowerCase() : DEFAULTS.bg,
     ink: HEX_RE.test(String(v.ink || '')) ? String(v.ink).toLowerCase() : DEFAULTS.ink,
+  };
+}
+/** 발췌 공유 화면에서 꾸민 모양(글쓴이가 SNS 미리보기 카드로 쓴 것). 글을 고쳐 카드를 다시 그릴 때 씁니다 */
+export function cleanDesign(d) {
+  if (!d || typeof d !== 'object') return null;
+  const b = d.bg && typeof d.bg === 'object' ? d.bg : {};
+  const kind = ['char', 'color', 'media'].includes(b.kind) ? b.kind : 'char';
+  return {
+    quote: String(d.quote == null ? '' : d.quote).replace(/\r/g, '').slice(0, 600),
+    bg: { kind, color: HEX_RE.test(String(b.color || '')) ? String(b.color).toLowerCase() : DEFAULTS.bg, i: Math.max(0, Math.min(3, Math.floor(Number(b.i) || 0))) },
+    font: ['body', 'ui', 'display'].includes(d.font) ? d.font : 'body',
+    size: Math.max(1, Math.min(5, Math.round(Number(d.size) || 3))),
+    align: d.align === 'center' ? 'center' : 'left',
+    show: { avatar: !(d.show && d.show.avatar === false), name: !(d.show && d.show.name === false), au: !(d.show && d.show.au === false), site: !(d.show && d.show.site === false) },
   };
 }
 /** 설명 글: 공백을 하나로 줄이고 n자에서 자름 */
@@ -40,10 +56,11 @@ function view(ctx, cfg, link, p) {
     mode: MODES.includes(link.mode) ? link.mode : '',
     card: link.card ? ctx.files.url(link.card) : '',
     fresh: !!link.card && link.ed === (p.editedAt || 0),
+    design: link.design ? cleanDesign(link.design) : null,
   };
 }
 async function saveLink(ctx, id, link) {
-  if (link.mode || link.card) await ctx.kv.put('l:' + id, link);
+  if (link.mode || link.card || link.design) await ctx.kv.put('l:' + id, link);
   else await ctx.kv.del('l:' + id);
 }
 /** 카드 파일 이름의 무작위 부분(주소를 짐작할 수 없게, 16자) */
@@ -77,8 +94,11 @@ export default {
       await saveLink(ctx, p.id, link);
       return view(ctx, await cfgOf(ctx), link, p);
     },
-    /** 발췌형 카드 올리기(글쓴이만, 공개 링크가 켜진 글). data: 'data:image/jpeg;base64,…' */
-    async saveCard(ctx, postId, data) {
+    /**
+     * 발췌형 카드 올리기(글쓴이만, 공개 링크가 켜진 글). data: 'data:image/jpeg;base64,…'
+     * design: 발췌 공유 화면에서 꾸민 모양(주면 이 링크를 발췌형으로 바꾸고 모양을 기억, 'reset'이면 기본 카드로, 없으면 그대로)
+     */
+    async saveCard(ctx, postId, data, design) {
       const p = await myPost(ctx, postId);
       if (!p.pub) throw new Error('공개 링크가 꺼진 글입니다.');
       const m = /^data:image\/(jpeg|png);base64,/.exec(String(data || '').slice(0, 40));
@@ -89,6 +109,11 @@ export default {
       if (link.card) await ctx.files.del(link.card);
       link.card = name;
       link.ed = p.editedAt || 0;
+      if (design === 'reset') delete link.design;
+      else if (design && typeof design === 'object') {
+        link.design = cleanDesign(design);
+        link.mode = 'excerpt';
+      }
       await saveLink(ctx, p.id, link);
       return view(ctx, await cfgOf(ctx), link, p);
     },
