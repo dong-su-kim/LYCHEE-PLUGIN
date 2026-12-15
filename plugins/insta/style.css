@@ -9,17 +9,18 @@
 .ig-av { flex: none; border-radius: 50%; }
 .ig-head .ig-av { padding: 2px; box-shadow: 0 0 0 2px var(--c, var(--accent)); margin: 2px; }
 .ig-head .ig-av .av { box-shadow: 0 0 0 2px var(--surface); }
-.ig-who { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex: 0 1 auto; }
+.ig-whobox { display: grid; min-width: 0; flex: 0 1 auto; }
+.ig-who { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .ig-name { font-family: var(--font-ui); font-weight: 600; font-size: 0.9333rem; letter-spacing: var(--ui-track); text-align: left; }
 .ig-who .ig-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ig-au { flex: none; font-family: var(--font-ui); font-size: 0.8rem; color: var(--muted); }
 .ig-when { flex: none; font-family: var(--font-ui); font-size: 0.8667rem; color: var(--muted); }
-.ig-who + .ig-when::before { content: '· '; }
+.ig-who .ig-when::before { content: '· '; }
 .ig-more { margin-left: auto; color: var(--ink); width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; }
 .ig-more:hover, .ig-btn:hover, .ig-heart:hover { color: var(--muted); }
 
-/* 사진: 첫 사진 비율(세로 4:5 ~ 가로 1.91:1)로 맞추고 옆으로 넘김 */
-.ig-media { position: relative; overflow: hidden; aspect-ratio: var(--ar, 1); max-height: min(78vh, 760px); background: var(--sunk); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+/* 사진: 미리 보기는 늘 1:1(가운데를 잘라 채움)로, 옆으로 넘김 */
+.ig-media { position: relative; overflow: hidden; aspect-ratio: 1; max-height: min(78vh, 760px); background: var(--sunk); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .ig-track { display: flex; height: 100%; transform: translateX(calc(var(--i, 0) * -100%)); transition: transform .32s cubic-bezier(.2, .7, .2, 1); }
 .ig-slide { flex: 0 0 100%; height: 100%; display: block; }
 .ig-slide img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-drag: none; }
@@ -147,4 +148,30 @@
 @media (max-width: 720px) {
   .skin-insta, #thread-list[data-skin="insta"] { --ig-pad: 14px; }
   .ig-sub { margin-left: 36px; }
+}
+
+/* ── 노래: 이름 아래 '♫ 아티스트 · 곡명'(길면 흘러감), 사진 오른쪽 아래 소리 단추 ── */
+.ig-song { display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; margin-top: 1px; font-family: var(--font-ui); font-size: 0.8rem; color: var(--ink); text-align: left; }
+.ig-note-i { width: 13px; height: 13px; flex: none; stroke-width: 2; }
+.ig-song-win { display: flex; overflow: hidden; min-width: 0; white-space: nowrap; }
+.ig-song-t { flex: none; }
+.ig-song:not(.is-long) .ig-song-t { overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+.ig-song.is-long .ig-song-win { max-width: 16em; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 90%, transparent); }
+.ig-song.is-long .ig-song-t { padding-right: 2.5em; animation: ig-marquee 11s linear infinite; }
+@keyframes ig-marquee { to { transform: translateX(-100%); } }
+.ig-song.is-playing .ig-note-i { color: var(--ig-heart); }
+.ig-sound { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
+.ig-sound .ig-i { width: 15px; height: 15px; stroke-width: 2; }
+.ig-sound.on-media { position: absolute; right: 12px; bottom: 12px; z-index: 2; background: rgba(18, 16, 28, .72); color: #fff; }
+.ig-sound.in-head { flex: none; background: var(--sunk); color: var(--ink); }
+.ig-sound[aria-pressed="true"].in-head { color: var(--ig-heart); }
+.ig-player { position: fixed; left: -10000px; top: 0; width: 200px; height: 200px; overflow: hidden; pointer-events: none; }
+.ig-player iframe { width: 200px; height: 200px; border: 0; display: block; }
+.ig-music-form { display: grid; gap: 10px; }
+.ig-music-form label { display: grid; gap: 6px; font-weight: 500; }
+.ig-music-form small { font-weight: 400; color: var(--muted); }
+.ig-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .ig-song.is-long .ig-song-t { animation: none; }
+  .ig-song.is-long .ig-song-t + .ig-song-t { display: none; }
 }

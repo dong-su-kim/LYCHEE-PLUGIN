@@ -3,6 +3,8 @@
 // - 타임라인·프로필: 첫 글은 사진 카드(머리·사진 넘기기·하트·캡션), 답글은 그 아래 댓글 줄로
 // - 타래: 게시물 하나와 댓글 목록(답글의 답글은 그 댓글 아래로 들여서)
 // 하트는 멤버가 누른 진짜 좋아요이고, 글쓴이가 좋아요 수를 정해 두면 그 숫자를 보여 줍니다.
+// 글쓴이는 게시물에 노래(유튜브)를 넣을 수 있습니다. 인스타그램처럼 이름 아래에 '♫ 아티스트 · 곡명', 사진 오른쪽 아래에 소리 단추.
+// 유튜브 플레이어는 화면 밖에 두어 소리만 나오고(한 번에 한 곡), 정한 구간을 되풀이합니다.
 lychee.plugin('insta', api => {
   const esc = api.esc;
   const IC = {
@@ -13,6 +15,9 @@ lychee.plugin('insta', api => {
     more: '<circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/>',
     prev: '<path d="m14.5 6-6 6 6 6"/>',
     next: '<path d="m9.5 6 6 6-6 6"/>',
+    note: '<path d="M9 18.2V5.6l10-2v12.6"/><circle cx="6.6" cy="18.2" r="2.4"/><circle cx="16.6" cy="16.2" r="2.4"/>',
+    soundOn: '<path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z"/><path d="M15.4 9a4.2 4.2 0 0 1 0 6M17.9 6.6a7.6 7.6 0 0 1 0 10.8"/>',
+    soundOff: '<path d="M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>',
   };
   const svg = (name, cls) => `<svg class="ig-i${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true">${IC[name]}</svg>`;
   const idx = new Map();     // 글 번호 → 지금 보고 있는 사진 번호(다시 그려도 그대로)
@@ -28,6 +33,73 @@ lychee.plugin('insta', api => {
   }
   const likeText = l => (l.n ? `좋아요 ${l.n}개` : l.by.length ? `좋아요 ${l.by.length.toLocaleString('ko-KR')}개` : '');
   const isTemp = p => !p || p.pending || !(p.id > 0);
+
+  // ── 노래: 화면 밖 유튜브 플레이어 하나 ──
+  const musicOf = p => { const m = p && p.ext && p.ext.insta && p.ext.insta.music; return m && /^[A-Za-z0-9_-]{11}$/.test(String(m.yt || '')) ? m : null; };
+  const songLine = m => (m.artist ? m.artist + ' · ' : '') + m.title;
+  const YT_HOSTS = ['https://www.youtube-nocookie.com', 'https://www.youtube.com'];
+  const player = { id: 0, m: null, frame: null, timer: 0 };
+  function paintSound() {
+    document.querySelectorAll('[data-ig="sound"]').forEach(b => {
+      const on = Number(b.dataset.id) === player.id;
+      b.setAttribute('aria-pressed', String(on));
+      const m = musicOf(api.post(Number(b.dataset.id)));
+      b.setAttribute('aria-label', (on ? '소리 끄기' : '소리 켜기') + (m ? `: ${songLine(m)}` : ''));
+      b.innerHTML = svg(on ? 'soundOn' : 'soundOff');
+    });
+    document.querySelectorAll('.ig-song').forEach(el => el.classList.toggle('is-playing', Number(el.dataset.id) === player.id));
+  }
+  function stopMusic() {
+    if (player.frame) player.frame.remove();
+    clearInterval(player.timer);
+    Object.assign(player, { id: 0, m: null, frame: null, timer: 0 });
+    paintSound();
+  }
+  const ytCmd = (func, args) => {
+    try { player.frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: args || [] }), '*'); } catch (e) { /* 다음에 */ }
+  };
+  function playMusic(id) {
+    const m = musicOf(api.post(id));
+    if (!m) return;
+    stopMusic();
+    const end = m.start + m.len;
+    const q = `autoplay=1&playsinline=1&rel=0&controls=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}&start=${m.start}&end=${end}`;
+    const box = document.createElement('div');
+    box.className = 'ig-player';
+    box.setAttribute('aria-hidden', 'true');
+    box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(m.yt)}?${q}" title="${esc(songLine(m))}" width="200" height="200" tabindex="-1" allow="autoplay; encrypted-media"></iframe>`;
+    document.body.appendChild(box);
+    Object.assign(player, { id, m, frame: box });
+    const fr = box.querySelector('iframe');
+    fr.addEventListener('load', () => { try { fr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'ig', channel: 'widget' }), 'https://www.youtube-nocookie.com'); } catch (e) { /* 정지 단추로 */ } }, { once: true });
+    // 게시물이 화면에서 사라지면(다른 화면으로 감) 멈춤
+    player.timer = setInterval(() => { if (!document.querySelector(`[data-ig="sound"][data-id="${id}"]`)) stopMusic(); }, 1500);
+    paintSound();
+  }
+  window.addEventListener('message', e => {
+    if (!player.frame || !YT_HOSTS.includes(e.origin)) return;
+    const fr = player.frame.querySelector('iframe');
+    if (!fr || e.source !== fr.contentWindow) return;
+    let d;
+    try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (x) { return; }
+    if (!d || typeof d !== 'object') return;
+    const state = d.event === 'onStateChange' ? d.info : d.event === 'infoDelivery' && d.info ? d.info.playerState : undefined;
+    if (state === 0 && player.m) { ytCmd('seekTo', [player.m.start, true]); ytCmd('playVideo'); } // 구간이 끝나면 처음부터
+    else if (d.event === 'onError') { const code = Number(d.info) || 0; stopMusic(); api.toast(code === 101 || code === 150 ? '이 영상은 다른 사이트에서 재생할 수 없게 되어 있습니다.' : '노래를 재생하지 못했습니다.'); }
+  });
+  const toggleMusic = id => (player.id === id ? stopMusic() : playMusic(id));
+  /** 이름 아래 노래 줄(길면 흘러감) */
+  function songHTML(p, m) {
+    const t = songLine(m);
+    const long = Array.from(t).length > 22;
+    return `<button type="button" class="ig-song${long ? ' is-long' : ''}${player.id === p.id ? ' is-playing' : ''}" data-ig="song" data-id="${p.id}" aria-label="노래: ${esc(m.title)}${m.artist ? ' - ' + esc(m.artist) : ''}">` +
+      `${svg('note', 'ig-note-i')}<span class="ig-song-win"><span class="ig-song-t">${esc(t)}</span>${long ? `<span class="ig-song-t" aria-hidden="true">${esc(t)}</span>` : ''}</span></button>`;
+  }
+  const soundBtn = (p, cls) => {
+    const on = player.id === p.id;
+    const m = musicOf(p);
+    return `<button type="button" class="ig-sound${cls ? ' ' + cls : ''}" data-ig="sound" data-id="${p.id}" aria-pressed="${on}" aria-label="${on ? '소리 끄기' : '소리 켜기'}: ${esc(songLine(m))}">${svg(on ? 'soundOn' : 'soundOff')}</button>`;
+  };
 
   // ── 작은 조각 ──
   const who = (p, cls) => {
@@ -60,11 +132,11 @@ lychee.plugin('insta', api => {
     const list = (p.media || []).slice(0, 4);
     if (!list.length) return '';
     const n = list.length;
-    const m0 = list[0];
-    const ar = m0.w && m0.h ? Math.max(0.8, Math.min(1.91, m0.w / m0.h)) : 1;
     const i = Math.min(idx.get(p.id) || 0, n - 1);
     const cover = cw && !api.cwOpen(p.id);
-    return `<div class="ig-media${cover ? ' is-cw' : ''}" data-id="${p.id}" data-n="${n}" style="--ar:${ar.toFixed(3)};--i:${i}">
+    const music = musicOf(p);
+    // 미리 보기는 늘 1:1(가운데를 잘라 채움). 누르면 원본 비율로 크게 봄
+    return `<div class="ig-media${cover ? ' is-cw' : ''}" data-id="${p.id}" data-n="${n}" style="--i:${i}">
       <div class="ig-track">${list.map((m, k) => `<button type="button" class="ig-slide" data-ig="media" data-id="${p.id}" data-i="${k}" aria-label="이미지 ${n > 1 ? `${k + 1}/${n} ` : ''}크게 보기(두 번 누르면 좋아요)"${k === i ? '' : ' tabindex="-1"'}>` +
         `<img src="${esc(api.thumbUrl(m))}" data-full="${esc(api.mediaUrl(m))}" alt="${esc(m.a || '')}" loading="lazy" decoding="async" referrerpolicy="no-referrer" draggable="false"></button>`).join('')}</div>
       ${n > 1 ? `<span class="ig-count" aria-hidden="true">${i + 1}/${n}</span>
@@ -72,6 +144,7 @@ lychee.plugin('insta', api => {
         <button type="button" class="ig-nav next" data-ig="step" data-d="1" data-id="${p.id}" aria-label="다음 이미지"${i < n - 1 ? '' : ' hidden'}>${svg('next')}</button>` : ''}
       ${cover ? `<div class="ig-cover"><p><b>민감한 내용</b><span>${esc(cw)}</span></p><button type="button" class="ig-cover-btn" data-ig="cw" data-id="${p.id}">사진 보기</button></div>` : ''}
       <span class="ig-burst" aria-hidden="true">${svg('heart')}</span>
+      ${music ? soundBtn(p, 'on-media') : ''}
     </div>${n > 1 ? `<div class="ig-dots" data-id="${p.id}" aria-hidden="true">${list.map((m, k) => `<i${k === i ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}`;
   }
   function showSlide(id, i) {
@@ -97,6 +170,7 @@ lychee.plugin('insta', api => {
     const sp = api.splitCw(p);
     const l = likeOf(p);
     const media = mediaHTML(p, sp.cw);
+    const music = musicOf(p);
     const lt = likeText(l);
     // 사진이 있는 글의 경고는 사진을 덮고, 캡션 글은 펼치면 함께 보임. 사진 없는 글은 캡션에 경고
     const cap = media && sp.cw
@@ -109,9 +183,10 @@ lychee.plugin('insta', api => {
     const n = opt.full ? 0 : api.threadCount(p.id);
     const extra = badges(p);
     return `<div class="ig-post${opt.full ? ' is-full' : ''}" data-post-id="${p.id}">
-      <header class="ig-head">${avatarBtn(p)}
-        <div class="ig-who">${who(p)}${opt.showAu ? ` <span class="ig-au">${esc(api.auName(p.au))}</span>` : ''}</div>
-        ${when(p.createdAt)}
+      <header class="ig-head${music ? ' has-song' : ''}">${avatarBtn(p)}
+        <div class="ig-whobox"><div class="ig-who">${who(p)}${opt.showAu ? ` <span class="ig-au">${esc(api.auName(p.au))}</span>` : ''}${when(p.createdAt)}</div>
+          ${music ? songHTML(p, music) : ''}</div>
+        ${music && !media ? soundBtn(p, 'in-head') : ''}
         <button type="button" class="ig-more" data-ig="more" data-id="${p.id}" aria-label="게시물 메뉴">${svg('more')}</button>
       </header>
       ${media}${body}
@@ -201,6 +276,8 @@ lychee.plugin('insta', api => {
       ['share', '공유'],
       ['bookmark', api.isBookmarked(id) ? '북마크 해제' : '북마크'],
       api.isMine(p) ? ['count', '좋아요 수 정하기'] : null,
+      api.isMine(p) && !p.replyToId ? ['music', musicOf(p) ? '노래 바꾸기' : '노래 넣기'] : null,
+      api.isMine(p) && musicOf(p) ? ['nomusic', '노래 빼기'] : null,
       api.isMine(p) ? ['edit', '수정'] : null,
       api.canDelete(p) ? ['delete', '삭제'] : null,
     ].filter(Boolean);
@@ -212,6 +289,8 @@ lychee.plugin('insta', api => {
         const m = b.dataset.m;
         if (m === 'bookmark') { api.closeModal(); toggleSave(id); return; }
         if (m === 'count') { setCount(id); return; }
+        if (m === 'music') { setMusic(id); return; }
+        if (m === 'nomusic') { removeMusic(id); return; }
         api.postAction(m, id);
       });
     });
@@ -262,6 +341,63 @@ lychee.plugin('insta', api => {
         }
       });
     });
+  }
+
+  /** 노래 넣기·바꾸기 */
+  const fmtTime = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  function parseTime(v) {
+    v = String(v || '').trim();
+    if (!v) return null;
+    const m = /^(?:(\d{1,2}):)?(\d{1,2}):(\d{1,2})$|^(\d{1,5})$/.exec(v);
+    if (!m) return NaN;
+    return m[4] != null ? Number(m[4]) : Number(m[1] || 0) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+  }
+  function setMusic(id) {
+    const p = api.post(id);
+    if (!p) return;
+    const m = musicOf(p) || {};
+    const url = m.yt ? 'https://youtu.be/' + m.yt : '';
+    api.openModal(`${api.modalHead(m.yt ? '노래 바꾸기' : '노래 넣기')}<form class="ig-music-form" novalidate>
+      <label>유튜브 주소<input name="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://youtu.be/…" value="${esc(url)}"></label>
+      <div class="ig-row2"><label>곡명<input name="title" maxlength="60" autocomplete="off" value="${esc(m.title || '')}"></label>
+        <label>아티스트<input name="artist" maxlength="60" autocomplete="off" value="${esc(m.artist || '')}"></label></div>
+      <div class="ig-row2"><label>시작 <small>분:초</small><input name="start" inputmode="numeric" autocomplete="off" placeholder="0:00" value="${m.yt ? esc(fmtTime(m.start)) : ''}"></label>
+        <label>길이 <small>5~90초</small><input name="len" type="number" min="5" max="90" step="1" value="${m.len || 30}"></label></div>
+      <p class="ig-note">이름 아래에 ‘♫ 아티스트 · 곡명’이 보이고, 소리 단추를 누르면 정한 구간을 되풀이해 들려줍니다. 주소에 시작 시각(?t=42)이 있으면 그대로 씁니다. 유튜브 플레이어는 화면 밖에 두어 소리만 나옵니다.</p>
+      <p class="ig-err" role="alert"></p>
+      <div class="ig-row"><button type="submit" class="btn btn-primary">저장</button><button type="button" class="btn" data-ig-close>취소</button></div>
+    </form>`, box => {
+      const form = box.querySelector('form');
+      form.elements.url.focus();
+      box.querySelector('[data-ig-close]').addEventListener('click', () => api.closeModal());
+      form.addEventListener('submit', async e => {
+        e.preventDefault();
+        const f = form.elements;
+        const err = form.querySelector('.ig-err');
+        const start = parseTime(f.start.value);
+        if (Number.isNaN(start)) { err.textContent = '시작 시각은 1:30처럼 분:초로 적어 주세요.'; return; }
+        const btn = form.querySelector('[type=submit]');
+        btn.disabled = true;
+        try {
+          const r = await api.call('setMusic', id, { url: f.url.value, title: f.title.value, artist: f.artist.value, start, len: f.len.value });
+          if (player.id === id) stopMusic();
+          api.applyPost(r);
+          api.closeModal();
+          api.toast(`노래를 넣었습니다: ${songLine(r.ext.insta.music)}`);
+        } catch (ex) {
+          err.textContent = api.errMsg(ex);
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+  async function removeMusic(id) {
+    api.closeModal();
+    try {
+      if (player.id === id) stopMusic();
+      api.applyPost(await api.call('setMusic', id, null));
+      api.toast('노래를 뺐습니다.');
+    } catch (e) { api.toast(api.errMsg(e)); }
   }
 
   // ── 하는 일 ──
@@ -332,6 +468,7 @@ lychee.plugin('insta', api => {
       case 'delete': api.postAction('delete', id); break;
       case 'jump': api.postAction('jump', id); break;
       case 'bookmark': toggleSave(id); break;
+      case 'sound': case 'song': toggleMusic(id); break;
       case 'more': postMenu(id); break;
       case 'likers': likers(id); break;
       case 'cw': toggleCw(id, b); break;
