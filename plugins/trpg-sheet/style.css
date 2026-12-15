@@ -1,0 +1,59 @@
+/* TRPG 시트 */
+.ts-page { display: grid; gap: 14px; padding: 16px 20px 28px; }
+.ts-aus { display: flex; flex-wrap: wrap; gap: 6px; }
+.ts-au { padding: 6px 13px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); font: 500 0.8667rem var(--font-ui); color: var(--muted); }
+.ts-au[aria-selected="true"] { border-color: var(--ink); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.ts-list { display: grid; gap: 12px; }
+.ts-card { border: 1px solid var(--rule); border-radius: 14px; background: var(--surface); padding: 12px 14px 14px; border-left: 3px solid var(--c, var(--accent)); }
+.ts-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.ts-card-head > div { display: grid; min-width: 0; flex: 1; }
+.ts-card-head b { font-family: var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ts-card-head small { color: var(--muted); font-size: 0.8rem; }
+.ts-empty { margin: 0; color: var(--muted); font-size: 0.9rem; }
+/* 스탯: 이름 위, 값 아래의 작은 칸들 */
+.ts-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin: 0; }
+.ts-stat { display: grid; gap: 1px; padding: 6px 8px; border-radius: 8px; background: var(--sunk); min-width: 0; }
+.ts-stat dt { font: 500 0.7667rem var(--font-ui); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ts-stat dd { margin: 0; font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
+.ts-stat dd b { font-size: 1.0667rem; }
+.ts-stat dd small { color: var(--muted); font-size: 0.8rem; }
+.ts-pal-box { margin-top: 10px; }
+.ts-pal-box summary { cursor: pointer; font: 500 0.8667rem var(--font-ui); color: var(--muted); }
+.ts-pal-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.ts-pal-list code { font-size: 0.8333rem; overflow-wrap: anywhere; }
+.ts-help { border-top: 1px solid var(--rule); padding-top: 12px; font-size: 0.9rem; }
+.ts-help summary { cursor: pointer; font: 600 0.9rem var(--font-ui); }
+.ts-help p { margin: 10px 0; color: var(--muted); }
+.ts-help-t { width: 100%; border-collapse: collapse; }
+.ts-help-t td { padding: 6px 8px 6px 0; vertical-align: top; border-top: 1px solid var(--rule); }
+.ts-help-t td:first-child { white-space: nowrap; }
+.ts-help code { font-size: 0.8333rem; }
+
+/* 시트 고치기 창 */
+.ts-form { display: grid; gap: 10px; }
+.ts-form label { display: grid; gap: 6px; font-weight: 500; }
+.ts-form small { font-weight: 400; color: var(--muted); }
+.ts-form textarea { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 0.9rem; line-height: 1.55; resize: vertical; }
+.ts-parse { margin: -4px 0 0; font-size: 0.8333rem; color: var(--muted); }
+.ts-parse.is-err, .ts-err { color: var(--danger); }
+.ts-err { margin: 0; font-size: 0.8667rem; }
+.ts-err:empty { display: none; }
+.ts-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.ts-del { margin-left: auto; color: var(--danger); }
+.ts-form .link-btn { justify-self: start; padding-inline: 0; color: var(--accent); }
+
+/* 글쓰기 칸 아래 팔레트 */
+.ts-pop { margin: 6px 12px 10px; padding: 8px 10px 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); box-shadow: 0 8px 24px rgba(30, 20, 60, .12); max-height: 46vh; overflow: auto; }
+.ts-pop-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 0.8667rem; }
+.ts-pop-head small { color: var(--muted); }
+.ts-pop-head .link-btn { margin-left: auto; }
+.ts-pop-x { width: 26px; height: 26px; border-radius: 50%; color: var(--muted); font-size: 1.1rem; line-height: 1; }
+.ts-pop-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.ts-pop-list button { width: 100%; text-align: left; padding: 7px 8px; border-radius: 8px; font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 0.8667rem; overflow-wrap: anywhere; }
+.ts-pop-list button:hover, .ts-pop-list button:focus-visible { background: var(--sunk); }
+.ts-pop-sub { margin: 10px 0 6px; font: 600 0.8rem var(--font-ui); color: var(--muted); }
+.ts-pop-sub small { font-weight: 400; }
+.ts-pop-vars { display: flex; flex-wrap: wrap; gap: 4px; }
+.ts-pop-vars button { padding: 4px 9px; border: 1px solid var(--rule); border-radius: 999px; font: 500 0.8rem var(--font-ui); }
+.ts-pop-vars button small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.ts-pop .hint-line { margin: 4px 0; }
