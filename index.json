@@ -35,6 +35,9 @@
     { "id": "poke", "name": "콕 찌르기", "version": "1.0.0", "kind": "code", "author": "리치",
       "description": "멤버를 콕 찔러 부릅니다. 상대가 되찌를 때까지 다시 찌를 수 없고, 주고받은 횟수를 셉니다. 찔리면 앱 알림과 메뉴 숫자로 알려 줍니다.", "path": "plugins/poke",
       "sha256": { "plugin.json": "3b46f2ec5e5edd8c2eec66fb640f2665a7604c92a9fe5bf1d622c7c1402592f3", "server.js": "3a9411be2590acd3762c75c170b64e59ff618fc53c4079917f000d656ccd4957", "client.js": "899e5691e5a88d1141530d292df4401091d815331bf59936b600a41e0c69e2f0", "style.css": "402cea6980e8ce07d2758810c42d8bc93f4f34d5794eeac10f11d3086d0e7f8b" } },
+    { "id": "trpg-sheet", "name": "TRPG 시트", "version": "1.0.0", "kind": "code", "author": "리치",
+      "description": "캐릭터(구분별 프로필)마다 스탯을 적어 두고 자동봇으로 [1d100<={근력}]·[CC<={근력}](크툴루의 부름 7판) 판정, :HP-3으로 값 바꾸기, 글쓰기 칸의 채팅 팔레트(코코포리아식).", "path": "plugins/trpg-sheet",
+      "sha256": { "plugin.json": "165b3326b732caa497308bb63fb68d5908f207c5071692f22d07d2d2ef838908", "server.js": "632534ff8c154c9af2d2415ce7475fdc71e88bfd929d770b6e6fe29a419ebb1e", "client.js": "45add3b2f415bda969d117f4a20d7048d3751fdf29df31f1f08122899dde1ca6", "style.css": "b34d8a011155a7461a771b61fc7452d769183ca976f745b259d1d42517f1cc0d" } },
     { "id": "insta", "name": "인스타그램 형식", "version": "1.1.0", "kind": "code", "author": "리치",
       "description": "구분의 보기 방식에 '인스타그램 형식'을 더합니다. 그 구분의 글은 1:1 사진 카드로, 타래는 게시물과 댓글로 보이고, 하트(좋아요)를 누를 수 있습니다. 글쓴이는 보여 줄 좋아요 수를 정하고, 게시물에 노래(유튜브)를 넣을 수 있습니다.", "path": "plugins/insta",
       "sha256": { "plugin.json": "7a3362e8e3bc9a02c869957628302fdbcf57f9e88a57e38eb8cb976befe42a0d", "server.js": "b0b6edfb9c7ab2526e45dcef2464bf0ae055572fa375a00e7e06e2ee3d59c82d", "client.js": "dd37a3ac6524de265057e7dab967a71b1e034a50024d6381058283f48f51bdec", "style.css": "53444a7571da0e6bdd51f713ffc8a05d44ea3982ae49b4e369c0e5be66cf3e78" } }
