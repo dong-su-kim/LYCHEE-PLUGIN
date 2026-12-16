@@ -1,5 +1,5 @@
 // 공개 링크 미리보기·발췌 공유 플러그인(화면)
-// - 공유 창의 '발췌 이미지': 리디북스의 '이미지로 공유'처럼 문장을 고르고 배경·글꼴·크기·비율을 정해
+// - 공유 창의 '발췌 이미지': 리디북스의 '이미지로 공유'처럼 문장(긴 문장은 [일부만]으로 낱말 범위)을 고르고 배경·글꼴·크기·비율을 정해
 //   정사각·세로·스토리·가로 이미지로 저장하거나 공유합니다(누구나, 어느 글이든. 이미지는 이 기기에서만 만듦)
 // - 공유 창의 'SNS 미리보기': 공개 링크의 미리보기 방식(기본값·이미지형·발췌형). 글쓴이는 발췌 이미지 화면에서
 //   꾸민 모양을 [SNS 미리보기로]로 그대로 카드에 쓸 수 있습니다
@@ -262,18 +262,41 @@ lychee.plugin('og-preview', api => {
     });
     return out;
   }
-  /** 고른 문장 잇기: 같은 문단은 띄어 쓰고, 문단이 바뀌면 줄을 바꾸고, 건너뛴 곳은 (…) */
-  function compose(list, sel) {
-    let s = '', prev = -1;
+  /** 문장의 낱말(띄어쓰기 단위) */
+  const wordsOf = t => String(t || '').split(' ');
+  /** 문장 i에서 넣을 부분. trims[i] = [처음 낱말, 끝 낱말 다음]. 앞·뒤를 잘랐는지도 함께 */
+  function piece(list, i, trims) {
+    const it = list[i];
+    const tr = trims && trims[i];
+    if (!tr) return { t: it.t, head: false, tail: false };
+    const w = wordsOf(it.t);
+    return { t: w.slice(tr[0], tr[1]).join(' '), head: tr[0] > 0, tail: tr[1] < w.length };
+  }
+  /**
+   * 고른 문장 잇기: 같은 문단은 띄어 쓰고, 문단이 바뀌면 줄을 바꾸고, 건너뛴 곳은 (…)
+   * trims: 일부만 넣은 문장. 이어진 두 문장 사이에서 한쪽을 잘랐으면 그 자리도 (…). 발췌 맨 앞·맨 끝은 표시하지 않음
+   */
+  function compose(list, sel, trims) {
+    let s = '', prev = -1, prevTail = false;
     sel.slice().sort((a, b) => a - b).forEach(i => {
       const it = list[i];
       if (!it) return;
-      if (prev < 0) s = it.t;
-      else if (i === prev + 1) s += (list[prev].p === it.p ? ' ' : '\n') + it.t;
-      else s += ' (…) ' + it.t;
+      const pc = piece(list, i, trims);
+      if (prev < 0) s = pc.t;
+      else if (i === prev + 1 && !prevTail && !pc.head) s += (list[prev].p === it.p ? ' ' : '\n') + pc.t;
+      else s += ' (…) ' + pc.t;
       prev = i;
+      prevTail = pc.tail;
     });
     return s;
+  }
+  /** 문장 i를 앞에서부터 n자 안쪽 낱말까지로(적어도 한 낱말). 다 들어가면 null */
+  function fitTrim(list, i, n) {
+    const w = wordsOf(list[i].t);
+    if (Array.from(list[i].t).length <= n) return null;
+    let len = 0, end = 0;
+    while (end < w.length && (end === 0 || len + 1 + Array.from(w[end]).length <= n)) { len += (end ? 1 : 0) + Array.from(w[end]).length; end++; }
+    return [0, Math.max(1, end)];
   }
   /** 처음부터 n자 안쪽까지의 문장(적어도 한 문장) */
   function firstSel(list, n) {
@@ -340,6 +363,10 @@ lychee.plugin('og-preview', api => {
     const saved = (() => { try { return JSON.parse(api.local.get('xs') || '{}'); } catch (e) { return {}; } })();
     const ed = {
       sel: firstSel(list, 120),
+      trims: {},   // 일부만 넣은 문장: { 문장 번호: [처음 낱말, 끝 낱말 다음] }
+      cutting: -1, // 일부를 고르는 중인 문장
+      anchor: null, // 처음 낱말을 누른 뒤 끝 낱말을 기다리는 중
+
       bg: saved.bg && ['char', 'swatch', 'custom'].includes(saved.bg.kind) ? saved.bg : { kind: 'char' },
       hsl: saved.hsl || { h: 330, s: 42, l: 38 },
       font: FONTS[saved.font] ? saved.font : 'body',
@@ -352,7 +379,10 @@ lychee.plugin('og-preview', api => {
     const canSns = mine && post.pub;
     const remember = () => api.local.set('xs', JSON.stringify({ bg: ed.bg.kind === 'media' || ed.bg.kind === 'upload' ? { kind: 'char' } : ed.bg, hsl: ed.hsl, font: ed.font, size: ed.size, align: ed.align, ratio: ed.ratio, show: ed.show }));
     const bgColor = () => ed.bg.kind === 'char' ? (who.color || '#8456c2') : ed.bg.kind === 'custom' ? hslHex(ed.hsl.h, ed.hsl.s, ed.hsl.l) : ed.bg.color || SWATCHES[0][1];
-    const quote = () => compose(list, ed.sel);
+    // 첫 문장이 너무 길면(발췌 한도를 넘으면) 앞부분만
+    if (ed.sel.length === 1) { const f = fitTrim(list, ed.sel[0], Math.min(QUOTE_MAX, 160)); if (f && Array.from(list[ed.sel[0]].t).length > QUOTE_MAX) ed.trims[ed.sel[0]] = f; }
+    const quote = () => compose(list, ed.sel, ed.trims);
+    const lenWith = (sel, trims) => Array.from(compose(list, sel, trims)).length;
     const opts = ratio => {
       const r = RATIOS[ratio];
       const img = ed.bg.kind === 'upload' ? ed.upload : ed.bg.kind === 'media' ? ed.mediaImg : null;
@@ -370,7 +400,7 @@ lychee.plugin('og-preview', api => {
         const q = quote();
         return `<div class="oxs-meta"><span>${ed.sel.length}문장 · ${Array.from(q).length}자</span><button type="button" class="link-btn" data-x="copy">텍스트 복사</button></div>
           ${t.cw ? '<p class="oxs-warn">열람 주의 글입니다. 고른 문장이 경고 없이 이미지에 들어갑니다.</p>' : ''}
-          <ol class="oxs-lines">${list.map((s, i) => `<li><button type="button" class="oxs-line${list[i - 1] && list[i - 1].p !== s.p ? ' is-para' : ''}" data-i="${i}" aria-pressed="${ed.sel.includes(i)}">${esc(s.t)}</button></li>`).join('')}</ol>`;
+          <ol class="oxs-lines">${list.map((s, i) => lineHTML(s, i)).join('')}</ol>`;
       }
       if (ed.tab === 'bg') {
         const dot = (kind, color, label, extra) => `<button type="button" class="oxs-dot${extra || ''}" data-bg="${kind}"${color ? ` data-color="${color}" style="--dot:${color}"` : ''} aria-pressed="${ed.bg.kind === kind && (!color || kind !== 'swatch' || ed.bg.color === color)}" aria-label="${esc(label)}" title="${esc(label)}"></button>`;
@@ -403,6 +433,29 @@ lychee.plugin('og-preview', api => {
         <p class="oxs-sub">아래에 넣을 것</p>
         <div class="oxs-checks">${[['avatar', '인장'], ['name', '이름'], ['au', '구분 이름'], ['site', '사이트 이름']].map(([k, l]) =>
           `<label class="check"><input type="checkbox" data-show="${k}"${ed.show[k] ? ' checked' : ''}${k === 'au' && !post.au ? ' disabled' : ''}><span>${l}</span></label>`).join('')}</div>`;
+    }
+    /** 문장 한 줄. 고른 문장이면 [일부만] 단추, 일부만 넣었으면 넣은 부분만 형광펜 */
+    function lineHTML(s, i) {
+      const on = ed.sel.includes(i);
+      const w = wordsOf(s.t);
+      const tr = on && ed.trims[i];
+      const body = tr
+        ? `${tr[0] ? `<span class="oxs-out">${esc(w.slice(0, tr[0]).join(' '))} </span>` : ''}<span class="oxs-in">${esc(w.slice(tr[0], tr[1]).join(' '))}</span>${tr[1] < w.length ? `<span class="oxs-out"> ${esc(w.slice(tr[1]).join(' '))}</span>` : ''}`
+        : `<span class="oxs-in">${esc(s.t)}</span>`;
+      const canCut = on && w.length >= 3;
+      return `<li><button type="button" class="oxs-line${list[i - 1] && list[i - 1].p !== s.p ? ' is-para' : ''}${tr ? ' is-trim' : ''}" data-i="${i}" aria-pressed="${on}">${body}</button>${canCut
+        ? `<button type="button" class="oxs-trim" data-trim="${i}" aria-expanded="${ed.cutting === i}" aria-pressed="${!!tr}" title="이 문장에서 넣을 부분만 고릅니다">${tr ? '일부' : '일부만'}</button>` : ''}${on && ed.cutting === i ? cutHTML(i) : ''}</li>`;
+    }
+    /** 일부 고르기: 낱말을 눌러 처음과 끝을 정합니다 */
+    function cutHTML(i) {
+      const w = wordsOf(list[i].t);
+      const tr = ed.trims[i] || [0, w.length];
+      const tip = ed.anchor == null ? '넣을 부분의 처음 낱말을 누르고, 이어서 끝 낱말을 누르세요.' : '이제 끝 낱말을 누르세요.';
+      return `<div class="oxs-cut" role="group" aria-label="문장의 일부 고르기">
+        <p class="oxs-cut-tip" aria-live="polite">${tip}</p>
+        <div class="oxs-words">${w.map((x, k) => `<button type="button" class="oxs-word${k === ed.anchor ? ' is-anchor' : ''}" data-w="${k}" data-of="${i}" aria-pressed="${k >= tr[0] && k < tr[1]}">${esc(x)}</button>`).join('')}</div>
+        <div class="oxs-cut-acts"><button type="button" class="link-btn" data-x="cut-all" data-of="${i}"${ed.trims[i] ? '' : ' disabled'}>문장 전체</button><button type="button" class="btn" data-x="cut-done">완료</button></div>
+      </div>`;
     }
     function actsHTML() {
       const share = typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] });
@@ -450,12 +503,42 @@ lychee.plugin('og-preview', api => {
         if (b.dataset.i != null && b.classList.contains('oxs-line')) {
           const i = Number(b.dataset.i);
           const at = ed.sel.indexOf(i);
-          if (at >= 0) { if (ed.sel.length > 1) ed.sel.splice(at, 1); else return; }
-          else {
-            const next = ed.sel.concat([i]);
-            if (Array.from(compose(list, next)).length > QUOTE_MAX) { api.toast(`발췌는 ${QUOTE_MAX}자까지 고를 수 있습니다.`); return; }
-            ed.sel = next.sort((x, y) => x - y);
+          if (at >= 0) {
+            if (ed.sel.length > 1) { ed.sel.splice(at, 1); delete ed.trims[i]; if (ed.cutting === i) { ed.cutting = -1; ed.anchor = null; } } else return;
+          } else {
+            const next = ed.sel.concat([i]).sort((x, y) => x - y);
+            if (lenWith(next, ed.trims) > QUOTE_MAX) {
+              // 너무 긴 문장: 남은 글자 수만큼 앞부분만 넣고 바로 일부 고르기를 엶
+              const room = QUOTE_MAX - lenWith(ed.sel, ed.trims) - 6;
+              const f = room >= 10 ? fitTrim(list, i, room) : null;
+              if (!f) { api.toast(`발췌는 ${QUOTE_MAX}자까지 고를 수 있습니다. 다른 문장을 빼거나 [일부만]으로 줄여 주세요.`); return; }
+              ed.trims[i] = f;
+              ed.cutting = i; ed.anchor = null;
+              api.toast(`발췌는 ${QUOTE_MAX}자까지라 이 문장은 앞부분만 넣었습니다. 낱말을 눌러 넣을 부분을 고르세요.`);
+            }
+            ed.sel = next;
           }
+          update(true);
+          return;
+        }
+        if (b.dataset.trim != null) {
+          const i = Number(b.dataset.trim);
+          ed.cutting = ed.cutting === i ? -1 : i;
+          ed.anchor = null;
+          paintPanel();
+          return;
+        }
+        if (b.dataset.w != null) {
+          const i = Number(b.dataset.of), k = Number(b.dataset.w);
+          const n = wordsOf(list[i].t).length;
+          const cur = ed.trims[i] || [0, n];
+          let tr;
+          if (ed.anchor == null) { tr = [k, Math.max(cur[1], k + 1)]; ed.anchor = k; }
+          else { tr = k >= ed.anchor ? [ed.anchor, k + 1] : [k, ed.anchor + 1]; ed.anchor = null; }
+          const trims = Object.assign({}, ed.trims);
+          if (tr[0] === 0 && tr[1] === n) delete trims[i]; else trims[i] = tr;
+          if (lenWith(ed.sel, trims) > QUOTE_MAX) { ed.anchor = null; api.toast(`발췌는 ${QUOTE_MAX}자까지 고를 수 있습니다.`); paintPanel(); return; }
+          ed.trims = trims;
           update(true);
           return;
         }
@@ -478,6 +561,16 @@ lychee.plugin('og-preview', api => {
         if (b.dataset.align) { ed.align = b.dataset.align; update(true); return; }
         if (b.dataset.ratio) { ed.ratio = b.dataset.ratio; update(true); return; }
         const x = b.dataset.x;
+        if (x === 'cut-all') {
+          const i = Number(b.dataset.of);
+          const trims = Object.assign({}, ed.trims);
+          delete trims[i];
+          if (lenWith(ed.sel, trims) > QUOTE_MAX) { api.toast(`문장 전체를 넣으면 ${QUOTE_MAX}자를 넘습니다. 다른 문장을 빼고 다시 해 주세요.`); return; }
+          ed.trims = trims; ed.anchor = null;
+          update(true);
+          return;
+        }
+        if (x === 'cut-done') { ed.cutting = -1; ed.anchor = null; paintPanel(); return; }
         if (x === 'copy') {
           try { await navigator.clipboard.writeText(`“${quote()}”\n— ${who.displayName}`); api.toast('발췌한 문장을 복사했습니다.'); } catch (ex) { api.toast('복사하지 못했습니다.'); }
         } else if (x === 'save') {
