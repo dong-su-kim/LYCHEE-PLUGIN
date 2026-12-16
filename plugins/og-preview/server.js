@@ -47,7 +47,8 @@ async function postOf(ctx, postId) {
 }
 async function myPost(ctx, postId) {
   const p = await postOf(ctx, postId);
-  if (!ctx.me || p.userId !== ctx.me.id) throw new Error('공개 링크 미리보기는 글쓴이만 바꿀 수 있습니다.');
+  const mine = typeof ctx.isMine === 'function' ? ctx.isMine(p) : !!(ctx.me && p.userId === ctx.me.id); // 내가 NPC로 쓴 글 포함
+  if (!ctx.me || !mine) throw new Error('공개 링크 미리보기는 글쓴이만 바꿀 수 있습니다.');
   return p;
 }
 function view(ctx, cfg, link, p) {

@@ -272,7 +272,8 @@ export default {
 | `ctx.users` | 사이트의 계정 목록 `[{ id, handle }]` |
 | `ctx.now()` | 지금 시각(밀리초) |
 | `ctx.randInt(n)` | 0 이상 n 미만의 고른 난수(암호용 난수) |
-| `ctx.post(id)` | 글 하나 `{ id, userId, content, replyToId, … }`. 지운 글은 내용 없이 |
+| `ctx.post(id)` | 글 하나 `{ id, userId, content, replyToId, … }`. 지운 글은 내용 없이. 부른 사람이 볼 수 없는 글(바깥 계정하고만 나눈 남의 DM)은 `null`. NPC 글은 `userId`가 NPC 번호(음수)이고, 부른 사람이 쓴 NPC 글이면 `npc.mine`이 `true`입니다 |
+| `ctx.isMine(글)` | 부른 사람이 쓴 글인지(NPC로 쓴 글 포함). 글쓴이만 바꿀 수 있는 기능은 `글.userId === ctx.me.id` 대신 이것으로 확인합니다 |
 | `ctx.touchPost(id)` | 두 사람 화면이 그 글을 다시 받게 합니다(투표 집계가 바뀌었을 때 등) |
 | `ctx.setExt(post, 자료)` | 화면으로 가는 글에 `post.ext.<플러그인 id>`로 자료를 붙입니다 |
 | `ctx.kv.get(이름)`, `getMany([이름…])`, `put(이름, 값)`, `del(이름)`, `list(앞부분)` | 플러그인 전용 저장소. 이름은 영문, 숫자, `._:-`로 100자까지. 값은 JSON으로 32KB까지. 값은 글처럼 암호화해 저장합니다 |
@@ -405,7 +406,7 @@ lychee.plugin('dday', api => ({
 - 자료를 고친 서버 함수는 `ctx.touch()`를 불러 상대 화면이 다시 그려지게 합니다.
 - 플러그인을 끄면 메뉴·단추·탭이 사라지고, 화면 주소로 열면 안내만 보입니다.
 - 화면 안에 `data-pl-busy` 속성이 붙은 요소가 있으면, 상대가 자료를 바꿔도 그 화면을 다시 그리지 않습니다. 재생 중인 플레이어처럼 끊기면 안 되는 것에 붙이고, 끝나면 뗍니다.
-- `menu[].badge`, `profileButtons[].run`·`show`·`icon`, `onChange`, `skins`, `share.section`, `botPrepare`·`botCommit`, `api.updateMenu`, `api.siteTitle`, `api.bot`, `api.composerAu`, `api.likesOn`·`api.like`, `api.setPostEvent`·`api.openPost`와 위 표의 `api.splitCw`부터 `api.threadCount`까지, `ctx.persona`, `ctx.notify`, `ctx.threadEvents`는 2026년 12월 이후의 리치에 있습니다. 예전 리치에서도 멈추지 않게 하려면 `typeof ctx.notify === 'function'`처럼 확인하고 쓰고, `run`이 있는 단추에도 `page`를 함께 적습니다(`poke` 참고).
+- `menu[].badge`, `profileButtons[].run`·`show`·`icon`, `onChange`, `skins`, `share.section`, `botPrepare`·`botCommit`, `api.updateMenu`, `api.siteTitle`, `api.bot`, `api.composerAu`, `api.likesOn`·`api.like`, `api.setPostEvent`·`api.openPost`와 위 표의 `api.splitCw`부터 `api.threadCount`까지, `ctx.persona`, `ctx.notify`, `ctx.threadEvents`, `ctx.isMine`은 2026년 12월 이후의 리치에 있습니다. 예전 리치에서도 멈추지 않게 하려면 `typeof ctx.notify === 'function'`처럼 확인하고 쓰고, `run`이 있는 단추에도 `page`를 함께 적습니다(`poke` 참고).
 
 ### 5.4 화면 꾸밈(`style.css`)
 

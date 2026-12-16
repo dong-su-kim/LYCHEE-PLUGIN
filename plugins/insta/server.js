@@ -61,6 +61,9 @@ async function save(ctx, p, rec) {
   return { id: p.id, ext: { insta: view(rec) } };
 }
 
+/** 부른 사람이 쓴 글인지(내가 NPC로 쓴 글 포함, 예전 리치는 글쓴이 번호로) */
+const mine = (ctx, p) => (typeof ctx.isMine === 'function' ? ctx.isMine(p) : Number(p.userId) === ctx.me.id);
+
 export default {
   api: {
     /** 하트 누르기·떼기. 돌려주는 것: { id, ext: { insta: { by, n } } } */
@@ -75,7 +78,7 @@ export default {
     /** 보여 줄 좋아요 수 정하기(글쓴이만). 빈 값이면 실제로 누른 수를 보여 줌 */
     async setCount(ctx, postId, text) {
       const p = await livePost(ctx, postId);
-      if (Number(p.userId) !== ctx.me.id) throw new Error('좋아요 수는 글쓴이만 정할 수 있습니다.');
+      if (!mine(ctx, p)) throw new Error('좋아요 수는 글쓴이만 정할 수 있습니다.');
       const n = String(text == null ? '' : text).replace(/\s+/g, '');
       if (n && (n.length > 14 || !COUNT_RE.test(n))) throw new Error('좋아요 수는 숫자로 적어 주세요. 예: 1234, 1.2만, 3.4K');
       const cur = (await ctx.kv.get(key(p.id))) || {};
@@ -84,7 +87,7 @@ export default {
     /** 노래 넣기·바꾸기·빼기(글쓴이만, 첫 글만). music: { url, title, artist, start, len } 또는 null(빼기) */
     async setMusic(ctx, postId, music) {
       const p = await livePost(ctx, postId);
-      if (Number(p.userId) !== ctx.me.id) throw new Error('노래는 글쓴이만 넣을 수 있습니다.');
+      if (!mine(ctx, p)) throw new Error('노래는 글쓴이만 넣을 수 있습니다.');
       if (p.replyToId) throw new Error('노래는 게시물(타래의 첫 글)에만 넣을 수 있습니다.');
       const cur = (await ctx.kv.get(key(p.id))) || {};
       const rec = Object.assign({}, cur, { by: Object.assign({}, cur.by), n: cur.n || '' });
