@@ -1,0 +1,13 @@
+{
+  "lychee": 1,
+  "id": "places",
+  "name": "장소 보기",
+  "version": "1.0.0",
+  "author": "리치",
+  "description": "타래 첫 글의 장소(장소·날짜)를 지도에 핀으로 모아 봅니다. 실제 지명이면 멤버가 확인해 지도에 올리고(가상의 장소는 '실제 장소 아님'), 핀을 누르면 그 장소의 타래로 갑니다. 지도와 장소 찾기는 OpenStreetMap을 씁니다.",
+  "kind": "code",
+  "server": "server.js",
+  "client": "client.js",
+  "style": "style.css",
+  "permissions": ["network"]
+}
