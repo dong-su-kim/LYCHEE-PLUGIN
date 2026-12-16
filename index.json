@@ -43,6 +43,9 @@
       "sha256": { "plugin.json": "165b3326b732caa497308bb63fb68d5908f207c5071692f22d07d2d2ef838908", "server.js": "632534ff8c154c9af2d2415ce7475fdc71e88bfd929d770b6e6fe29a419ebb1e", "client.js": "45add3b2f415bda969d117f4a20d7048d3751fdf29df31f1f08122899dde1ca6", "style.css": "b34d8a011155a7461a771b61fc7452d769183ca976f745b259d1d42517f1cc0d" } },
     { "id": "insta", "name": "인스타그램 형식", "version": "1.2.1", "kind": "code", "author": "리치",
       "description": "구분의 보기 방식에 '인스타그램 형식'을 더합니다. 그 구분의 글은 1:1 사진 카드로, 타래는 게시물과 댓글로 보이고, 하트(좋아요)를 누를 수 있습니다. 글쓴이는 보여 줄 좋아요 수를 정하고, 게시물에 노래(유튜브)를 넣을 수 있습니다.", "path": "plugins/insta",
-      "sha256": { "plugin.json": "d048e6e41467917eccc591a5a2d7c9a44dc74a3ee27378f4f5a680fffa66e152", "server.js": "27f63f57ad9dff13f0c4823a941d4440c66485240a807b12e3bf614cd18c7e3f", "client.js": "516c5c0db4d4bcb42e3737d389d5ef598bec664745d6f586098e925d74a30676", "style.css": "53444a7571da0e6bdd51f713ffc8a05d44ea3982ae49b4e369c0e5be66cf3e78" } }
+      "sha256": { "plugin.json": "d048e6e41467917eccc591a5a2d7c9a44dc74a3ee27378f4f5a680fffa66e152", "server.js": "27f63f57ad9dff13f0c4823a941d4440c66485240a807b12e3bf614cd18c7e3f", "client.js": "516c5c0db4d4bcb42e3737d389d5ef598bec664745d6f586098e925d74a30676", "style.css": "53444a7571da0e6bdd51f713ffc8a05d44ea3982ae49b4e369c0e5be66cf3e78" } },
+    { "id": "gp-north-gate", "name": "북쪽 성문의 밤", "version": "1.0.0", "kind": "code", "author": "리치",
+      "description": "게임팩 표준안. 눈보라 치는 밤, 닫힌 북쪽 성문을 넘어 새벽 전에 영주에게 봉인된 편지를 전합니다. 주사위 판정과 선택에 따라 결말 다섯 가지로 갈립니다.", "path": "plugins/gp-north-gate",
+      "sha256": { "plugin.json": "dfedda8d4787951793bc90a12e4942f7e19762aecaf6781b8fdbd4695e9d8dc1", "server.js": "49ea7a2d5c43cec06b87bdb8f3237796ec7474524c17fd77636469f94aa54ba8", "client.js": "984e33b6fe8fca6c9b549d257e9ca42f906968c6d4601874ff5dd9fc7bced0ce", "style.css": "201847bc2abc80cd3392981ff0d30eed731651eb153173ab06f9e3e32c007c00" } }
   ]
 }
