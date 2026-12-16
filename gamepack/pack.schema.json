@@ -284,7 +284,7 @@
         },
         "if": {
           "type": "string",
-          "description": "조건이 맞을 때만 보임. 예: torch >= 1 && hp > 2"
+          "description": "조건이 맞을 때만 보임. 예: item >= 1 && hp > 2"
         },
         "once": {
           "type": "boolean",
@@ -303,11 +303,11 @@
             "label": {
               "type": "string",
               "maxLength": 12,
-              "description": "판정 이름(등반, 설득 …)"
+              "description": "판정 이름(판정 A, 판정 B …)"
             },
             "dice": {
               "type": "string",
-              "description": "굴릴 식. 예: 1d100, 2d6 + trust"
+              "description": "굴릴 식. 예: 1d100, 2d6 + bonus"
             },
             "target": {
               "oneOf": [

@@ -8,7 +8,7 @@
 //   node tools/gamepack.mjs build <id> | --all                   검사 후 plugin.json·server.js·client.js·style.css를 만들고 카탈로그에 올립니다
 //   node tools/gamepack.mjs build --all --check                  만든 파일이 pack.json·엔진과 맞는지만 확인(저장소의 확인 작업이 씀)
 //
-// <id> 대신 플러그인 폴더 경로(plugins/gp-north-gate)를 써도 됩니다.
+// <id> 대신 플러그인 폴더 경로(plugins/gp-example)를 써도 됩니다.
 // 만든 뒤에는 따로 할 일이 없습니다(카탈로그 index.json의 판·해시까지 적습니다).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,7 +26,7 @@ const [what, target] = posArgs;
 const die = msg => { console.error('× ' + msg); process.exit(1); };
 
 const dirOf = t => {
-  if (!t) die('게임팩 id나 폴더를 적어 주세요. 예: node tools/gamepack.mjs check gp-north-gate');
+  if (!t) die('게임팩 id나 폴더를 적어 주세요. 예: node tools/gamepack.mjs check gp-example');
   const d = fs.existsSync(t) && fs.statSync(t).isDirectory() ? path.resolve(t) : path.join(ROOT, 'plugins', t);
   return d;
 };

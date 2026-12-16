@@ -16,7 +16,7 @@ export const LIM = {
 export const VAR_RE = /^[a-z][a-z0-9_]{0,19}$/;
 export const SCENE_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 export const ID_RE = /^[a-z0-9](?:[a-z0-9-]{1,38})[a-z0-9]$/;
-// 명령 머리말(태그): 띄어쓰기·괄호·숫자로 시작하지 않는 1~6자. [성문 시작] [성문 2]처럼 씁니다
+// 명령 머리말(태그): 띄어쓰기·괄호·숫자로 시작하지 않는 1~6자. [예시 시작] [예시 2]처럼 씁니다
 export const TAG_RE = /^[^\s[\]{}()<>@#:0-9][^\s[\]{}()<>@#:]{0,5}$/u;
 export const WORDS = { start: '시작', status: '상태', restart: '다시', stop: '그만' };
 const SPECIAL = ['who', 'roll', 'tag', 'turn'];
@@ -221,7 +221,7 @@ function fill(pack, s, session, extra) {
   });
 }
 const test = (expr, vars) => { try { return !!evalExpr(parseExpr(expr), vars, null); } catch (e) { return false; } };
-/** 보이는 값: 체력 5/6 · 횃불 1 */
+/** 보이는 값: 체력 5/6 · 자원 1 */
 export function statusLine(pack, session) {
   const items = (pack.vars || []).filter(v => v.label && v.show !== false)
     .map(v => `${v.label} ${session.vars[v.id]}${v.max != null && v.showMax !== false ? '/' + v.max : ''}`);
@@ -327,7 +327,7 @@ function check(pack, session, c, env) {
   return { line: `${name}${diceShown(pack, dice)} → ${r.shown} (${goal} ${over ? '이상' : '이하'}) → **${RESULT_NAME[res]}**`, result: res, target };
 }
 const asResult = t => (t == null ? {} : typeof t === 'string' ? { go: t } : t);
-/** 판정 줄에 보일 주사위 식: 값 이름 대신 보이는 이름(2d6 + trust → 2d6 + 신뢰). 이름이 없는 값은 '보정' */
+/** 판정 줄에 보일 주사위 식: 값 이름 대신 보이는 이름(2d6 + bonus → 2d6 + 보정). 이름이 없는 값은 '보정' */
 function diceShown(pack, src) {
   return String(src).replace(/\{?([a-z][a-z0-9_]{0,19})\}?/g, (all, id) => {
     if (/^\d*d\d+$/i.test(id)) return all;
@@ -423,7 +423,7 @@ export function lint(pack) {
   };
   str('name', 40, true); str('version', 20, true); str('author', 40, true); str('description', LIM.desc, true);
   str('intro', LIM.intro); str('players', 20); str('time', 20);
-  if (!TAG_RE.test(String(pack.tag || ''))) E('tag(명령 머리말)는 띄어쓰기·괄호·@·#·:가 없고 숫자로 시작하지 않는 1~6자여야 합니다. 예: "성문"');
+  if (!TAG_RE.test(String(pack.tag || ''))) E('tag(명령 머리말)는 띄어쓰기·괄호·@·#·:가 없고 숫자로 시작하지 않는 1~6자여야 합니다. 예: "예시"');
   else if (Object.values(WORDS).includes(pack.tag) || ['선택', '판정', 'cc', 'CC'].includes(pack.tag)) E(`tag ‘${pack.tag}’은(는) 다른 명령과 겹칩니다.`);
   else if (/^\d*d\d/i.test(pack.tag)) E(`tag ‘${pack.tag}’은(는) 주사위 식처럼 보여 쓸 수 없습니다.`);
   const vars = Array.isArray(pack.vars) ? pack.vars : [];

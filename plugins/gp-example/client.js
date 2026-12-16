@@ -1,6 +1,6 @@
 // 리치 게임팩(화면) — `node tools/gamepack.mjs build`가 게임팩마다 이 파일에 이름·태그를 넣어 만듭니다.
 // 장면 글 아래 선택 단추, 글쓰기 칸의 [태그] 단추(명령 넣기), [기타 기능]의 게임 화면(소개·진행 중인 게임·만든 사람용 장면 지도)
-const GP = {"id":"gp-north-gate","name":"북쪽 성문의 밤","tag":"성문"};
+const GP = {"id":"gp-example","name":"예시 게임팩","tag":"예시"};
 
 lychee.plugin(GP.id, api => {
   const esc = api.esc;
