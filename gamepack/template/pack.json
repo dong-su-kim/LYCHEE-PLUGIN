@@ -13,39 +13,39 @@
   "dice": "1d100",
   "vars": [
     { "id": "hp", "label": "체력", "start": 3, "min": 0, "max": 3 },
-    { "id": "key", "start": 0, "min": 0, "max": 1 }
+    { "id": "item", "start": 0, "min": 0, "max": 1 }
   ],
   "rules": [
-    { "if": "hp <= 0", "go": "end_bad" }
+    { "if": "hp <= 0", "go": "end2" }
   ],
-  "start": "door",
+  "start": "s1",
   "scenes": {
-    "door": {
-      "title": "잠긴 문",
+    "s1": {
+      "title": "장면 1",
       "text": [
-        "낡은 나무 문이 굳게 잠겨 있다.",
-        { "if": "key == 1", "text": "주머니 속 열쇠가 손끝에 닿는다." }
+        "장면 1의 문장입니다.",
+        { "if": "item == 1", "text": "item이 1일 때만 보이는 문장입니다." }
       ],
       "choices": [
-        { "label": "열쇠로 연다", "if": "key == 1", "go": "room" },
+        { "label": "선택지 1: 장면 2로(item 1일 때만)", "if": "item == 1", "go": "s2" },
         {
-          "label": "자물쇠를 딴다",
-          "check": { "label": "손재주", "target": 50, "critical": 5, "fumble": 96 },
-          "success": "room",
-          "fail": { "set": { "hp": "-1" }, "text": "핀에 손가락을 찔렸다. 체력 {hp}." },
-          "fumble": { "go": "end_bad", "text": "자물쇠가 부러지며 함정이 작동했다." }
+          "label": "선택지 2: 1d100 이하 판정",
+          "check": { "label": "판정 A", "target": 50, "critical": 5, "fumble": 96 },
+          "success": "s2",
+          "fail": { "set": { "hp": "-1" }, "text": "실패 결과 문장입니다. 체력 {hp}." },
+          "fumble": { "go": "end2", "text": "대실패 결과 문장입니다." }
         },
-        { "label": "주변을 뒤진다", "once": true, "set": { "key": "=1" }, "go": { "text": "화분 밑에서 녹슨 열쇠를 찾았다." } }
+        { "label": "선택지 3: item을 1로(한 번만)", "once": true, "set": { "item": "=1" }, "go": { "text": "머무는 결과 문장입니다." } }
       ]
     },
-    "room": {
-      "title": "작은 방",
-      "text": "먼지 쌓인 상자 하나가 방 한가운데 놓여 있다.",
+    "s2": {
+      "title": "장면 2",
+      "text": "장면 2의 문장입니다.",
       "choices": [
-        { "label": "상자를 연다", "go": "end_good" }
+        { "label": "선택지 1: 결말 1로", "go": "end1" }
       ]
     },
-    "end_good": { "title": "보물", "text": "상자 안에서 빛바랜 지도가 나왔다.", "end": "좋은 결말" },
-    "end_bad": { "title": "쓰러짐", "text": "눈앞이 캄캄해진다.", "end": "나쁜 결말" }
+    "end1": { "title": "결말 1", "text": "결말 1의 문장입니다.", "end": "결말 1" },
+    "end2": { "title": "결말 2", "text": "결말 2의 문장입니다.", "end": "결말 2" }
   }
 }

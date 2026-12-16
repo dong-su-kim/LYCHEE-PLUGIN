@@ -1,4 +1,4 @@
-// 북쪽 성문의 밤 — 리치 게임팩(서버)
+// 예시 게임팩 — 리치 게임팩(서버)
 // 이 파일은 `node tools/gamepack.mjs build`가 만든 것입니다. 직접 고치지 말고
 // 시나리오는 pack.json을, 엔진과 틀은 저장소의 gamepack/ 폴더를 고친 뒤 다시 만드세요.
 //
@@ -17,7 +17,7 @@ export const LIM = {
 export const VAR_RE = /^[a-z][a-z0-9_]{0,19}$/;
 export const SCENE_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 export const ID_RE = /^[a-z0-9](?:[a-z0-9-]{1,38})[a-z0-9]$/;
-// 명령 머리말(태그): 띄어쓰기·괄호·숫자로 시작하지 않는 1~6자. [성문 시작] [성문 2]처럼 씁니다
+// 명령 머리말(태그): 띄어쓰기·괄호·숫자로 시작하지 않는 1~6자. [예시 시작] [예시 2]처럼 씁니다
 export const TAG_RE = /^[^\s[\]{}()<>@#:0-9][^\s[\]{}()<>@#:]{0,5}$/u;
 export const WORDS = { start: '시작', status: '상태', restart: '다시', stop: '그만' };
 const SPECIAL = ['who', 'roll', 'tag', 'turn'];
@@ -222,7 +222,7 @@ function fill(pack, s, session, extra) {
   });
 }
 const test = (expr, vars) => { try { return !!evalExpr(parseExpr(expr), vars, null); } catch (e) { return false; } };
-/** 보이는 값: 체력 5/6 · 횃불 1 */
+/** 보이는 값: 체력 5/6 · 자원 1 */
 export function statusLine(pack, session) {
   const items = (pack.vars || []).filter(v => v.label && v.show !== false)
     .map(v => `${v.label} ${session.vars[v.id]}${v.max != null && v.showMax !== false ? '/' + v.max : ''}`);
@@ -328,7 +328,7 @@ function check(pack, session, c, env) {
   return { line: `${name}${diceShown(pack, dice)} → ${r.shown} (${goal} ${over ? '이상' : '이하'}) → **${RESULT_NAME[res]}**`, result: res, target };
 }
 const asResult = t => (t == null ? {} : typeof t === 'string' ? { go: t } : t);
-/** 판정 줄에 보일 주사위 식: 값 이름 대신 보이는 이름(2d6 + trust → 2d6 + 신뢰). 이름이 없는 값은 '보정' */
+/** 판정 줄에 보일 주사위 식: 값 이름 대신 보이는 이름(2d6 + bonus → 2d6 + 보정). 이름이 없는 값은 '보정' */
 function diceShown(pack, src) {
   return String(src).replace(/\{?([a-z][a-z0-9_]{0,19})\}?/g, (all, id) => {
     if (/^\d*d\d+$/i.test(id)) return all;
@@ -424,7 +424,7 @@ export function lint(pack) {
   };
   str('name', 40, true); str('version', 20, true); str('author', 40, true); str('description', LIM.desc, true);
   str('intro', LIM.intro); str('players', 20); str('time', 20);
-  if (!TAG_RE.test(String(pack.tag || ''))) E('tag(명령 머리말)는 띄어쓰기·괄호·@·#·:가 없고 숫자로 시작하지 않는 1~6자여야 합니다. 예: "성문"');
+  if (!TAG_RE.test(String(pack.tag || ''))) E('tag(명령 머리말)는 띄어쓰기·괄호·@·#·:가 없고 숫자로 시작하지 않는 1~6자여야 합니다. 예: "예시"');
   else if (Object.values(WORDS).includes(pack.tag) || ['선택', '판정', 'cc', 'CC'].includes(pack.tag)) E(`tag ‘${pack.tag}’은(는) 다른 명령과 겹칩니다.`);
   else if (/^\d*d\d/i.test(pack.tag)) E(`tag ‘${pack.tag}’은(는) 주사위 식처럼 보여 쓸 수 없습니다.`);
   const vars = Array.isArray(pack.vars) ? pack.vars : [];
@@ -640,15 +640,15 @@ export function seededRng(seed) {
 export const PACK = {
   "$schema": "../../gamepack/pack.schema.json",
   "gamepack": 1,
-  "id": "gp-north-gate",
-  "name": "북쪽 성문의 밤",
+  "id": "gp-example",
+  "name": "예시 게임팩",
   "version": "1.0.0",
   "author": "리치",
-  "description": "게임팩 표준안. 눈보라 치는 밤, 닫힌 북쪽 성문을 넘어 새벽 전에 영주에게 봉인된 편지를 전합니다. 주사위 판정과 선택에 따라 결말 다섯 가지로 갈립니다.",
-  "tag": "성문",
-  "intro": "눈보라가 몰아치는 밤, 당신은 봉인된 편지를 품고 북쪽 성문 앞에 섰습니다. 편지는 새벽 종이 울리기 전에 영주의 손에 들어가야 합니다.\n성문은 닫혔고, 밤은 짧으며, 추위는 체력을 깎아 갑니다. 문을 두드릴지, 성벽을 오를지, 얼어붙은 배수로를 지날지는 타래의 두 사람이 고릅니다.\n선택 하나마다 밤이 한 칸씩 줄어듭니다. 체력이 다하거나 밤이 다 가기 전에 끝을 보세요.",
+  "description": "게임팩 표준안. 게임팩 형식의 기능을 모두 예시 문장으로 보여 줍니다. 새 게임팩을 만들 때 복사해 문장을 바꿉니다.",
+  "tag": "예시",
+  "intro": "게임팩 형식을 보여 주는 예시입니다. 장면·선택지·결과 문장은 모두 예시 문장입니다.\n판정 세 가지(1d100 이하, 1d20 이상, 2d6 + 값 구간), 대성공·대실패, 조건에 따라 숨는 선택지와 장면 문장, 한 번만 고르는 선택지, 매 턴 줄어드는 값, 규칙, 이어지는 장면, 결말 다섯 가지를 씁니다.\n새 게임팩을 만들 때 이 파일을 복사해 문장과 값을 바꿉니다.",
   "players": "1~2명",
-  "time": "20~40분",
+  "time": "10~20분",
   "dice": "1d100",
   "vars": [
     {
@@ -659,38 +659,38 @@ export const PACK = {
       "max": 6
     },
     {
-      "id": "night",
-      "label": "남은 밤",
+      "id": "turns",
+      "label": "남은 턴",
       "start": 12,
       "min": 0,
       "max": 12,
       "showMax": false
     },
     {
-      "id": "torch",
-      "label": "횃불",
+      "id": "item",
+      "label": "아이템",
       "start": 1,
       "min": 0,
       "max": 1,
       "showMax": false
     },
     {
-      "id": "coin",
-      "label": "은화",
+      "id": "res",
+      "label": "자원",
       "start": 2,
       "min": 0,
       "showMax": false
     },
     {
-      "id": "trust",
-      "label": "신뢰",
+      "id": "bonus",
+      "label": "보정",
       "start": 0,
       "min": -3,
       "max": 5,
       "showMax": false
     },
     {
-      "id": "seal",
+      "id": "flag",
       "start": 1,
       "min": 0,
       "max": 1
@@ -698,181 +698,181 @@ export const PACK = {
   ],
   "turn": {
     "set": {
-      "night": "-1"
+      "turns": "-1"
     }
   },
   "rules": [
     {
       "if": "hp <= 0",
-      "go": "end_frozen"
+      "go": "end4"
     },
     {
-      "if": "night <= 0",
-      "go": "end_dawn"
+      "if": "turns <= 0",
+      "go": "end3"
     }
   ],
-  "start": "gate",
+  "start": "s1",
   "scenes": {
-    "gate": {
-      "title": "닫힌 성문",
+    "s1": {
+      "title": "장면 1",
       "text": [
-        "눈발이 옆으로 날린다. 북쪽 성문은 쇠빗장을 지른 채 입을 다물었고, 망루 꼭대기에서만 희미한 불빛이 흔들린다.",
+        "예시 장면 1입니다. 시작 장면입니다.",
         {
-          "if": "torch == 0",
-          "text": "횃불은 이미 꺼졌다. 성벽의 돌 틈이 어둠에 묻혀 보이지 않는다."
+          "if": "item == 0",
+          "text": "아이템이 0일 때만 보이는 문장입니다."
         },
         {
-          "if": "torch >= 1",
-          "text": "{who}의 손에 들린 횃불이 바람에 꺾이며 성벽의 돌 틈을 비춘다."
+          "if": "item >= 1",
+          "text": "아이템이 1 이상일 때만 보이는 문장입니다. 고른 사람: {who}."
         }
       ],
       "choices": [
         {
-          "label": "성문의 쪽창을 두드린다",
-          "go": "knock"
+          "label": "선택지 1: 장면 2로",
+          "go": "s2"
         },
         {
-          "label": "성벽의 돌 틈을 짚고 오른다",
+          "label": "선택지 2: 1d100 이하 판정",
           "check": {
-            "label": "등반",
+            "label": "판정 A",
             "dice": "1d100",
-            "target": "35 + torch * 15",
+            "target": "35 + item * 15",
             "rule": "under",
             "critical": 5,
             "fumble": 96
           },
           "critical": {
-            "go": "wall_top",
-            "text": "발끝이 먼저 길을 안다. 숨소리 하나 흘리지 않고 성벽 위에 닿았다."
+            "go": "s8",
+            "text": "대성공 결과 문장입니다."
           },
-          "success": "wall_top",
+          "success": "s8",
           "fail": {
             "set": {
               "hp": "-1"
             },
-            "text": "얼음 낀 돌에서 손이 미끄러졌다. 눈더미에 등을 찧었다."
+            "text": "실패 결과 문장입니다. 체력 -1, 이 장면에 머뭅니다."
           },
-          "fumble": "wall_fall"
+          "fumble": "s9"
         },
         {
-          "label": "횃불을 크게 흔들어 망루에 신호한다",
-          "if": "torch >= 1",
+          "label": "선택지 3: 아이템을 쓰고 장면 4로",
+          "if": "item >= 1",
           "set": {
-            "torch": "-1"
+            "item": "-1"
           },
-          "go": "signal"
+          "go": "s4"
         },
         {
-          "label": "성벽 아래 배수로를 살핀다",
+          "label": "선택지 4: 장면 5로(한 번만)",
           "once": true,
-          "go": "drain"
+          "go": "s5"
         }
       ]
     },
-    "knock": {
-      "title": "쪽창",
+    "s2": {
+      "title": "장면 2",
       "text": [
-        "쪽창이 덜컹 열리고, 털모자를 눌러쓴 경비병의 얼굴이 반쯤 드러난다. \"이 밤에 누구요.\"",
+        "예시 장면 2입니다. 구간 판정과 조건부 선택지를 보여 줍니다.",
         {
-          "if": "trust >= 1",
-          "text": "경비병의 눈빛이 아까보다 조금 누그러져 있다."
+          "if": "bonus >= 1",
+          "text": "보정이 1 이상일 때만 보이는 문장입니다."
         }
       ],
       "choices": [
         {
-          "label": "영주께 전할 편지를 가진 전령이라고 밝힌다",
+          "label": "선택지 1: 2d6 + 보정 구간 판정",
           "check": {
-            "label": "설득",
-            "dice": "2d6 + trust",
+            "label": "판정 B",
+            "dice": "2d6 + bonus",
             "bands": [
               {
                 "min": 10,
                 "label": "완전한 성공",
-                "go": "gate_open",
+                "go": "s11",
                 "set": {
-                  "trust": "+1"
+                  "bonus": "+1"
                 }
               },
               {
                 "min": 7,
                 "label": "부분 성공",
-                "go": "toll"
+                "go": "s3"
               },
               {
                 "label": "실패",
-                "go": "gate",
+                "go": "s1",
                 "set": {
-                  "trust": "-1"
+                  "bonus": "-1"
                 },
-                "text": "\"편지라면 아침에 가져오시오.\" 쪽창이 탁 닫혔다."
+                "text": "구간 판정 실패 결과 문장입니다. 보정 -1, 장면 1로 돌아갑니다."
               }
             ]
           }
         },
         {
-          "label": "말없이 은화 한 닢을 쪽창에 밀어 넣는다",
-          "if": "coin >= 1",
+          "label": "선택지 2: 자원 1을 쓰고 장면 11로",
+          "if": "res >= 1",
           "set": {
-            "coin": "-1",
-            "trust": "+1"
+            "res": "-1",
+            "bonus": "+1"
           },
-          "go": "gate_open"
+          "go": "s11"
         },
         {
-          "label": "물러나 다른 길을 찾는다",
-          "go": "gate"
+          "label": "선택지 3: 장면 1로",
+          "go": "s1"
         }
       ]
     },
-    "toll": {
-      "title": "밤 통행세",
-      "text": "\"규칙은 규칙이오. 해가 진 뒤에 문을 열려면 은화 두 닢.\" 경비병이 장갑 낀 손바닥을 내민다.",
+    "s3": {
+      "title": "장면 3",
+      "text": "예시 장면 3입니다. 자원 값에 따라 보이는 선택지가 다릅니다.",
       "choices": [
         {
-          "label": "은화 두 닢을 낸다",
-          "if": "coin >= 2",
+          "label": "선택지 1: 자원 2를 쓰고 장면 11로",
+          "if": "res >= 2",
           "set": {
-            "coin": "-2"
+            "res": "-2"
           },
-          "go": "gate_open"
+          "go": "s11"
         },
         {
-          "label": "가진 것을 모두 내밀며 사정한다",
-          "if": "coin == 1",
+          "label": "선택지 2: 남은 자원을 모두 쓰고 장면 11로",
+          "if": "res == 1",
           "set": {
-            "coin": "=0",
-            "trust": "+1"
+            "res": "=0",
+            "bonus": "+1"
           },
-          "go": "gate_open"
+          "go": "s11"
         },
         {
-          "label": "돈이 없다고 털어놓는다",
+          "label": "선택지 3: 장면 1로",
           "set": {
-            "trust": "-1"
+            "bonus": "-1"
           },
           "go": {
-            "go": "gate",
-            "text": "\"그럼 아침까지 기다리시오.\" 쪽창이 닫혔다."
+            "go": "s1",
+            "text": "결과 문장이 있는 이동 예시입니다. 보정 -1."
           }
         }
       ]
     },
-    "signal": {
-      "title": "불빛의 대답",
-      "text": "횃불이 원을 그리자 망루의 불빛이 세 번 깜빡여 대답한다. 누군가 이 밤에 깨어 지켜보고 있다는 뜻이다. 마지막 불씨가 눈 속에 꺼졌다.",
+    "s4": {
+      "title": "장면 4",
+      "text": "예시 장면 4입니다. 들어올 때 보정 +1, 선택지 없이 장면 2로 이어집니다.",
       "set": {
-        "trust": "+1"
+        "bonus": "+1"
       },
-      "next": "knock"
+      "next": "s2"
     },
-    "drain": {
-      "title": "얼어붙은 배수로",
-      "text": "성벽 밑동, 녹은 눈이 빠져나가는 배수로가 녹슨 쇠창살로 막혀 있다. 창살 한 줄이 헐거워 보인다.",
+    "s5": {
+      "title": "장면 5",
+      "text": "예시 장면 5입니다. 1d20 이상 판정을 보여 줍니다.",
       "choices": [
         {
-          "label": "헐거운 창살을 힘껏 비틀어 뽑는다",
+          "label": "선택지 1: 1d20 이상 판정",
           "check": {
-            "label": "힘",
+            "label": "판정 C",
             "dice": "1d20",
             "target": 12,
             "rule": "over",
@@ -880,226 +880,226 @@ export const PACK = {
             "fumble": 1
           },
           "critical": {
-            "go": "drain_in",
-            "text": "창살이 통째로 빠졌다. 소리도 거의 나지 않았다."
+            "go": "s6",
+            "text": "대성공 결과 문장입니다."
           },
-          "success": "drain_in",
+          "success": "s6",
           "fail": {
             "set": {
               "hp": "-1"
             },
-            "text": "창살은 꿈쩍도 하지 않는다. 언 쇠에 손바닥 살갗이 들러붙었다."
+            "text": "실패 결과 문장입니다. 체력 -1, 이 장면에 머뭅니다."
           },
           "fumble": {
-            "go": "gate",
+            "go": "s1",
             "set": {
               "hp": "-2"
             },
-            "text": "발이 미끄러져 얼음물에 허리까지 빠졌다. 간신히 기어 나왔다."
+            "text": "대실패 결과 문장입니다. 체력 -2, 장면 1로 돌아갑니다."
           }
         },
         {
-          "label": "포기하고 성문 앞으로 돌아간다",
-          "go": "gate"
+          "label": "선택지 2: 장면 1로",
+          "go": "s1"
         }
       ]
     },
-    "drain_in": {
-      "title": "배수로 안",
+    "s6": {
+      "title": "장면 6",
       "text": [
-        "무릎으로 기어 들어간 배수로는 생각보다 길다. 머리 위로 성벽의 무게가 느껴진다.",
+        "예시 장면 6입니다. 실패해도 다음 장면으로 가는 판정입니다.",
         {
-          "if": "torch == 0",
-          "text": "빛이 없어 손으로 벽을 더듬으며 나아간다. 품 안의 편지가 젖지 않게 몸을 웅크린다."
+          "if": "item == 0",
+          "text": "아이템이 0일 때만 보이는 문장입니다."
         }
       ],
       "choices": [
         {
-          "label": "편지를 품에 단단히 안고 끝까지 기어간다",
+          "label": "선택지 1: 기본 주사위 판정",
           "check": {
-            "label": "인내",
+            "label": "판정 D",
             "target": 60,
             "critical": 10,
             "fumble": 95
           },
-          "critical": "drain_out",
-          "success": "drain_out",
+          "critical": "s7",
+          "success": "s7",
           "fail": {
-            "go": "drain_out",
+            "go": "s7",
             "set": {
               "hp": "-1"
             },
-            "text": "찬물이 소매로 스며들어 온몸이 떨린다."
+            "text": "실패 결과 문장입니다. 체력 -1."
           },
           "fumble": {
-            "go": "drain_out",
+            "go": "s7",
             "set": {
               "hp": "-1",
-              "seal": "=0"
+              "flag": "=0"
             },
-            "text": "물웅덩이에 엎어졌다. 편지의 봉인이 물에 번졌다."
+            "text": "대실패 결과 문장입니다. 체력 -1, 숨은 값 flag가 0이 됩니다."
           }
         }
       ]
     },
-    "drain_out": {
-      "title": "안뜰 뒤편",
-      "text": "배수로 끝, 쇠살대를 밀어 올리자 마구간 뒤편의 눈 쌓인 안뜰이 나온다. 아무도 보지 못했다.",
-      "next": "courtyard"
+    "s7": {
+      "title": "장면 7",
+      "text": "예시 장면 7입니다. 선택지 없이 장면 12로 이어집니다.",
+      "next": "s12"
     },
-    "wall_top": {
-      "title": "성벽 위",
-      "text": "성벽 위는 바람이 더 세다. 발아래로 잠든 안뜰이, 오른편으로 불 켜진 망루가 보인다.",
+    "s8": {
+      "title": "장면 8",
+      "text": "예시 장면 8입니다.",
       "choices": [
         {
-          "label": "그림자를 따라 안뜰로 내려간다",
+          "label": "선택지 1: 1d100 이하 판정",
           "check": {
-            "label": "은신",
+            "label": "판정 E",
             "target": 50,
             "critical": 5,
             "fumble": 96
           },
-          "success": "courtyard",
-          "fail": "caught",
+          "success": "s12",
+          "fail": "s13",
           "fumble": {
-            "go": "caught",
+            "go": "s13",
             "set": {
               "hp": "-1"
             },
-            "text": "디딘 돌이 빠지며 굴러떨어졌다."
+            "text": "대실패 결과 문장입니다. 체력 -1."
           }
         },
         {
-          "label": "망루로 다가가 말을 건다",
-          "go": "watch"
+          "label": "선택지 2: 장면 10으로",
+          "go": "s10"
         }
       ]
     },
-    "wall_fall": {
-      "title": "추락",
-      "text": "돌 틈에서 발이 빠졌다. 세상이 한 바퀴 돌고, 깊은 눈더미가 몸을 받아 냈다. 숨이 멎을 듯 아프다.",
+    "s9": {
+      "title": "장면 9",
+      "text": "예시 장면 9입니다. 들어올 때 체력 -1d3, 선택지 없이 장면 1로 이어집니다.",
       "set": {
         "hp": "-1d3"
       },
-      "next": "gate"
+      "next": "s1"
     },
-    "watch": {
-      "title": "망루의 노병",
+    "s10": {
+      "title": "장면 10",
       "text": [
-        "망루 안에는 수염이 하얗게 언 노병이 화로를 끼고 앉아 있다. \"성벽으로 오는 손님은 오랜만이군.\"",
+        "예시 장면 10입니다.",
         {
-          "if": "trust >= 1",
-          "text": "\"아까 불빛으로 신호한 게 자넨가.\" 노병이 웃는다."
+          "if": "bonus >= 1",
+          "text": "보정이 1 이상일 때만 보이는 문장입니다."
         }
       ],
       "choices": [
         {
-          "label": "편지와 사정을 솔직하게 털어놓는다",
-          "if": "trust >= 1",
+          "label": "선택지 1: 보정을 올리고 장면 11로",
+          "if": "bonus >= 1",
           "set": {
-            "trust": "+1"
+            "bonus": "+1"
           },
-          "go": "gate_open"
+          "go": "s11"
         },
         {
-          "label": "순찰 나온 기사라고 둘러댄다",
+          "label": "선택지 2: 2d6 구간 판정",
           "check": {
-            "label": "속임",
+            "label": "판정 F",
             "dice": "2d6",
             "bands": [
               {
                 "min": 9,
-                "label": "속아 넘어감",
-                "go": "courtyard"
+                "label": "성공",
+                "go": "s12"
               },
               {
-                "label": "들킴",
-                "go": "caught"
+                "label": "실패",
+                "go": "s13"
               }
             ]
           }
         },
         {
-          "label": "화로에 손을 녹이며 이야기를 듣는다",
+          "label": "선택지 3: 체력과 보정을 올리고 머물기(한 번만)",
           "once": true,
           "set": {
             "hp": "+1",
-            "trust": "+1"
+            "bonus": "+1"
           },
           "go": {
-            "text": "노병은 영주가 동이 트면 남쪽 영지로 떠난다고 일러 준다."
+            "text": "머무는 결과 예시입니다. 체력 +1, 보정 +1."
           }
         }
       ]
     },
-    "gate_open": {
-      "title": "열린 문",
-      "text": "쇠빗장이 끼익 소리를 내며 물러난다. 문틈으로 안뜰의 따뜻한 불빛이 새어 나온다.",
-      "next": "courtyard"
+    "s11": {
+      "title": "장면 11",
+      "text": "예시 장면 11입니다. 선택지 없이 장면 12로 이어집니다.",
+      "next": "s12"
     },
-    "courtyard": {
-      "title": "안뜰",
+    "s12": {
+      "title": "장면 12",
       "text": [
-        "안뜰의 모닥불이 사그라들고 있다. 그 너머로 영주관의 높은 창 하나에만 불이 켜져 있다.",
+        "예시 장면 12입니다.",
         {
-          "if": "trust >= 2",
-          "text": "지나가던 경비병이 고개를 끄덕여 영주관 쪽을 가리킨다."
+          "if": "bonus >= 2",
+          "text": "보정이 2 이상일 때만 보이는 문장입니다."
         },
         {
-          "if": "night <= 3",
-          "text": "동쪽 하늘이 벌써 잿빛으로 묽어진다."
+          "if": "turns <= 3",
+          "text": "남은 턴이 3 이하일 때만 보이는 문장입니다."
         }
       ],
       "choices": [
         {
-          "label": "영주관으로 곧장 달려간다",
-          "go": "keep"
+          "label": "선택지 1: 장면 15로",
+          "go": "s15"
         },
         {
-          "label": "모닥불 곁에서 잠시 몸을 녹인다",
+          "label": "선택지 2: 체력을 올리고 머물기(한 번만)",
           "once": true,
           "set": {
             "hp": "+2"
           },
           "go": {
-            "text": "언 손가락에 감각이 돌아온다. 체력 {hp}."
+            "text": "머무는 결과 예시입니다. 체력 {hp}."
           }
         }
       ]
     },
-    "caught": {
-      "title": "붙잡힘",
-      "text": "등 뒤에서 창끝이 옷깃을 건드린다. \"거기 서라. 성벽을 넘어온 자는 첩자로 다스린다.\"",
+    "s13": {
+      "title": "장면 13",
+      "text": "예시 장면 13입니다. 판정에 실패하면 오는 장면입니다.",
       "choices": [
         {
-          "label": "봉인된 편지를 보여 주며 사정한다",
+          "label": "선택지 1: 2d6 + 보정 + flag 구간 판정",
           "check": {
-            "label": "설득",
-            "dice": "2d6 + trust + seal",
+            "label": "판정 G",
+            "dice": "2d6 + bonus + flag",
             "bands": [
               {
                 "min": 8,
-                "label": "믿어 줌",
-                "go": "escort"
+                "label": "성공",
+                "go": "s14"
               },
               {
-                "label": "믿지 않음",
-                "go": "end_cell"
+                "label": "실패",
+                "go": "end5"
               }
             ]
           }
         },
         {
-          "label": "경비병을 밀치고 영주관으로 내달린다",
+          "label": "선택지 2: 1d100 이하 판정",
           "check": {
-            "label": "달리기",
+            "label": "판정 H",
             "target": 40,
             "critical": 5,
             "fumble": 96
           },
-          "success": "keep",
+          "success": "s15",
           "fail": {
-            "go": "end_cell",
+            "go": "end5",
             "set": {
               "hp": "-1"
             }
@@ -1107,74 +1107,74 @@ export const PACK = {
         }
       ]
     },
-    "escort": {
-      "title": "호위",
-      "text": "경비병이 봉인을 확인하고 창을 거둔다. \"영주관까지 모시겠소. 서두르시오.\"",
+    "s14": {
+      "title": "장면 14",
+      "text": "예시 장면 14입니다. 들어올 때 보정 +1, 선택지 없이 장면 15로 이어집니다.",
       "set": {
-        "trust": "+1"
+        "bonus": "+1"
       },
-      "next": "keep"
+      "next": "s15"
     },
-    "keep": {
-      "title": "영주관 앞",
+    "s15": {
+      "title": "장면 15",
       "text": [
-        "영주관의 문지기가 길을 막아선다. 계단 위 창 너머로 여행 채비를 하는 그림자들이 오간다.",
+        "예시 장면 15입니다. 결말로 가는 장면입니다.",
         {
-          "if": "seal == 0",
-          "text": "번진 봉인을 본 문지기가 눈살을 찌푸린다."
+          "if": "flag == 0",
+          "text": "숨은 값 flag가 0일 때만 보이는 문장입니다."
         }
       ],
       "choices": [
         {
-          "label": "새벽 종 전에 편지를 전한다",
-          "if": "night >= 3 && seal == 1",
-          "go": "end_good"
+          "label": "선택지 1: 결말 1로(남은 턴 3 이상)",
+          "if": "turns >= 3 && flag == 1",
+          "go": "end1"
         },
         {
-          "label": "번진 봉인이지만 편지를 내민다",
-          "if": "seal == 0",
-          "go": "end_late"
+          "label": "선택지 2: 결말 2로(flag 0)",
+          "if": "flag == 0",
+          "go": "end2"
         },
         {
-          "label": "숨이 턱까지 차오른 채 편지를 내민다",
-          "if": "night < 3 && seal == 1",
-          "go": "end_late"
+          "label": "선택지 3: 결말 2로(남은 턴 3 미만)",
+          "if": "turns < 3 && flag == 1",
+          "go": "end2"
         },
         {
-          "label": "숨을 고르며 문지기에게 사정을 설명한다",
+          "label": "선택지 4: 보정을 올리고 머물기",
           "set": {
-            "trust": "+1"
+            "bonus": "+1"
           },
           "go": {
-            "text": "문지기가 머뭇거리며 안쪽에 사람을 보냈다."
+            "text": "머무는 결과 예시입니다. 보정 +1."
           }
         }
       ]
     },
-    "end_good": {
-      "title": "새벽의 전령",
-      "text": "영주는 봉인을 뜯고 편지를 단숨에 읽는다. \"아직 늦지 않았다.\" 떠날 채비를 하던 행렬이 멈추고, 새벽 종이 울리기 전 영주관에 다시 불이 켜진다.",
-      "end": "좋은 결말"
+    "end1": {
+      "title": "결말 1",
+      "text": "예시 결말 1입니다.",
+      "end": "결말 1"
     },
-    "end_late": {
-      "title": "늦은 전언",
-      "text": "편지는 영주의 손에 닿았다. 그러나 행렬은 이미 남쪽 길로 떠난 뒤였고, 영주는 말없이 편지를 접어 품에 넣는다.",
-      "end": "아쉬운 결말"
+    "end2": {
+      "title": "결말 2",
+      "text": "예시 결말 2입니다.",
+      "end": "결말 2"
     },
-    "end_dawn": {
-      "title": "열린 아침",
-      "text": "새벽 종이 울리고 북쪽 성문이 저절로 열린다. 사람들은 아무 일 없었다는 듯 오가고, 품 안의 편지만 무겁다.",
-      "end": "시간 초과"
+    "end3": {
+      "title": "결말 3",
+      "text": "예시 결말 3입니다. 남은 턴이 0이 되면 규칙으로 옵니다.",
+      "end": "결말 3"
     },
-    "end_frozen": {
-      "title": "얼어붙은 밤",
-      "text": "손끝의 감각이 사라지고, 눈송이가 속눈썹에 쌓인다. 마지막으로 본 것은 망루의 희미한 불빛이었다.",
-      "end": "쓰러짐"
+    "end4": {
+      "title": "결말 4",
+      "text": "예시 결말 4입니다. 체력이 0이 되면 규칙으로 옵니다.",
+      "end": "결말 4"
     },
-    "end_cell": {
-      "title": "감옥의 밤",
-      "text": "차가운 감방 문이 닫힌다. 편지는 압수되었고, 창살 너머로 새벽 종소리가 멀리 들린다.",
-      "end": "붙잡힌 결말"
+    "end5": {
+      "title": "결말 5",
+      "text": "예시 결말 5입니다. 판정에 실패하면 옵니다.",
+      "end": "결말 5"
     }
   }
 };
