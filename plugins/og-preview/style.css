@@ -22,8 +22,8 @@
 
 /* 공유 창: 이미지로 공유 칸 */
 .pl-share-sec[hidden] { display: none; }
-.ogp-xs { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-top: 4px; }
-.ogp-xs .hint-line { margin: 0; flex: 1; min-width: 0; }
+.ogp-xs { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; justify-content: space-between; margin-top: 4px; }
+.ogp-xs .hint-line { margin: 0; flex: 1 1 220px; min-width: 0; } /* 좁은 화면에서는 안내 아래로 단추가 내려감 */
 .ogp-xs .btn { flex: none; }
 
 /* 발췌 공유 화면: 위(넓으면 왼쪽)는 미리 보기, 아래(오른쪽)는 탭 */
