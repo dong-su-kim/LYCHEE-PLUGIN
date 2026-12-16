@@ -1,0 +1,17 @@
+{
+  "lychee": 1,
+  "id": "gp-north-gate",
+  "name": "북쪽 성문의 밤",
+  "version": "1.0.0",
+  "author": "리치",
+  "description": "게임팩 표준안. 눈보라 치는 밤, 닫힌 북쪽 성문을 넘어 새벽 전에 영주에게 봉인된 편지를 전합니다. 주사위 판정과 선택에 따라 결말 다섯 가지로 갈립니다.",
+  "kind": "code",
+  "server": "server.js",
+  "client": "client.js",
+  "style": "style.css",
+  "permissions": [],
+  "gamepack": {
+    "engine": "1.0.0",
+    "tag": "성문"
+  }
+}

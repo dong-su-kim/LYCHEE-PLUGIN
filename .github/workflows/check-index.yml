@@ -1,5 +1,6 @@
 # 카탈로그 해시 확인: index.json에 적힌 파일별 sha256이 실제 플러그인 파일과 맞는지 봅니다.
 # 다르면 실패합니다. 플러그인 파일을 고친 뒤에는 node tools/hash-index.mjs 를 실행해 index.json을 함께 고쳐 주세요.
+# 게임팩(pack.json이 있는 폴더)은 검사를 통과하는지, 만든 파일이 pack.json·엔진과 맞는지도 봅니다.
 name: 카탈로그 해시 확인
 on:
   push:
@@ -16,3 +17,5 @@ jobs:
           node-version: 20
       - name: 해시 확인
         run: node tools/hash-index.mjs --check
+      - name: 게임팩 검사
+        run: node tools/gamepack.mjs build --all --check

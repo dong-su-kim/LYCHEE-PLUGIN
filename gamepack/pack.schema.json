@@ -1,0 +1,382 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "리치 게임팩(pack.json) 1판",
+  "description": "주사위 판정과 결과에 따른 장면 진행을 담은 시나리오. node tools/gamepack.mjs check로 검사합니다.",
+  "type": "object",
+  "required": [
+    "gamepack",
+    "id",
+    "name",
+    "version",
+    "author",
+    "description",
+    "tag",
+    "start",
+    "scenes"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "gamepack": {
+      "const": 1,
+      "description": "형식 판(엔진 1판)"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$",
+      "description": "플러그인 id(폴더 이름과 같게). gp-로 시작하길 권함"
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "version": {
+      "type": "string",
+      "maxLength": 20,
+      "description": "고칠 때마다 올립니다(1.0.0 → 1.0.1)"
+    },
+    "author": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "카탈로그에 보일 설명"
+    },
+    "homepage": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "tag": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 6,
+      "description": "명령 머리말: [태그 시작] [태그 1] [태그 상태] [태그 다시] [태그 그만]"
+    },
+    "intro": {
+      "type": "string",
+      "maxLength": 1500,
+      "description": "게임 화면의 소개(줄바꿈으로 문단)"
+    },
+    "players": {
+      "type": "string",
+      "maxLength": 20
+    },
+    "time": {
+      "type": "string",
+      "maxLength": 20
+    },
+    "dice": {
+      "type": "string",
+      "description": "check에 dice가 없을 때 굴릴 주사위(기본 1d100)"
+    },
+    "vars": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,19}$",
+            "description": "식에서 부르는 이름(영문 소문자)"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 12,
+            "description": "보이는 이름. 없으면 숨은 값(표시·플래그용)"
+          },
+          "start": {
+            "type": "integer"
+          },
+          "min": {
+            "type": "integer"
+          },
+          "max": {
+            "type": "integer"
+          },
+          "show": {
+            "type": "boolean",
+            "description": "false면 상태 줄에 보이지 않음"
+          },
+          "showMax": {
+            "type": "boolean",
+            "description": "false면 5/6 대신 5만"
+          }
+        }
+      }
+    },
+    "turn": {
+      "type": "object",
+      "properties": {
+        "set": {
+          "$ref": "#/definitions/set"
+        }
+      },
+      "additionalProperties": false,
+      "description": "선택할 때마다 바꿀 값(시간 흐름 등)"
+    },
+    "rules": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "값이 바뀔 때마다 위에서부터 확인해, 맞으면 그 장면으로",
+      "items": {
+        "type": "object",
+        "required": [
+          "if",
+          "go"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "if": {
+            "type": "string"
+          },
+          "go": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "start": {
+      "type": "string",
+      "description": "첫 장면 이름"
+    },
+    "scenes": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/scene"
+      }
+    }
+  },
+  "definitions": {
+    "set": {
+      "type": "object",
+      "description": "{ \"hp\": \"-1\" } 빼기, \"+1d4\" 굴려 더하기, \"=5\"·5 정하기, \"=hp+1\" 식",
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          }
+        ]
+      }
+    },
+    "text": {
+      "description": "글자, 또는 [글자 | { if, text }] 목록. {값이름} {who} {roll} {tag} {turn}을 채움",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "text"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "if": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "result": {
+      "description": "장면 이름(글자) 또는 { go, set, text }. go가 없으면 이 장면에 머물러 다시 고릅니다.",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "go": {
+              "type": "string",
+              "description": "갈 장면"
+            },
+            "set": {
+              "$ref": "#/definitions/set"
+            },
+            "text": {
+              "$ref": "#/definitions/text"
+            }
+          }
+        }
+      ]
+    },
+    "scene": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "text": {
+          "$ref": "#/definitions/text"
+        },
+        "set": {
+          "$ref": "#/definitions/set"
+        },
+        "next": {
+          "type": "string",
+          "description": "선택지 없이 바로 이어질 장면"
+        },
+        "end": {
+          "oneOf": [
+            {
+              "type": "string",
+              "maxLength": 30
+            },
+            {
+              "const": true
+            }
+          ],
+          "description": "결말 이름. 있으면 게임이 끝남"
+        },
+        "choices": {
+          "type": "array",
+          "maxItems": 9,
+          "items": {
+            "$ref": "#/definitions/choice"
+          }
+        }
+      }
+    },
+    "choice": {
+      "type": "object",
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "if": {
+          "type": "string",
+          "description": "조건이 맞을 때만 보임. 예: torch >= 1 && hp > 2"
+        },
+        "once": {
+          "type": "boolean",
+          "description": "한 게임에 한 번만 고를 수 있음"
+        },
+        "set": {
+          "$ref": "#/definitions/set"
+        },
+        "go": {
+          "$ref": "#/definitions/result"
+        },
+        "check": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "label": {
+              "type": "string",
+              "maxLength": 12,
+              "description": "판정 이름(등반, 설득 …)"
+            },
+            "dice": {
+              "type": "string",
+              "description": "굴릴 식. 예: 1d100, 2d6 + trust"
+            },
+            "target": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "목표값(식 가능, 주사위 불가)"
+            },
+            "rule": {
+              "enum": [
+                "under",
+                "over"
+              ],
+              "description": "under: 목표 이하 성공(기본), over: 목표 이상 성공"
+            },
+            "critical": {
+              "type": "integer",
+              "description": "대성공 눈(under면 이하, over면 이상). 주사위 눈의 합으로 봄"
+            },
+            "fumble": {
+              "type": "integer",
+              "description": "대실패 눈(under면 이상, over면 이하)"
+            },
+            "bands": {
+              "type": "array",
+              "maxItems": 9,
+              "description": "구간 판정: 위에서부터 처음 맞는 구간. 마지막은 min 없이",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "min": {
+                    "type": "integer"
+                  },
+                  "label": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "go": {
+                    "type": "string"
+                  },
+                  "set": {
+                    "$ref": "#/definitions/set"
+                  },
+                  "text": {
+                    "$ref": "#/definitions/text"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "critical": {
+          "$ref": "#/definitions/result"
+        },
+        "success": {
+          "$ref": "#/definitions/result"
+        },
+        "fail": {
+          "$ref": "#/definitions/result"
+        },
+        "fumble": {
+          "$ref": "#/definitions/result"
+        }
+      }
+    }
+  }
+}

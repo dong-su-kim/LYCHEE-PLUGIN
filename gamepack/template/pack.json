@@ -1,0 +1,51 @@
+{
+  "$schema": "../../gamepack/pack.schema.json",
+  "gamepack": 1,
+  "id": "gp-my-game",
+  "name": "새 게임팩",
+  "version": "1.0.0",
+  "author": "만든 사람",
+  "description": "카탈로그에 보일 한 줄 설명(200자까지).",
+  "tag": "게임",
+  "intro": "게임 화면에 보일 소개입니다.\n줄을 바꾸면 문단이 나뉩니다.",
+  "players": "1~2명",
+  "time": "10분",
+  "dice": "1d100",
+  "vars": [
+    { "id": "hp", "label": "체력", "start": 3, "min": 0, "max": 3 },
+    { "id": "key", "start": 0, "min": 0, "max": 1 }
+  ],
+  "rules": [
+    { "if": "hp <= 0", "go": "end_bad" }
+  ],
+  "start": "door",
+  "scenes": {
+    "door": {
+      "title": "잠긴 문",
+      "text": [
+        "낡은 나무 문이 굳게 잠겨 있다.",
+        { "if": "key == 1", "text": "주머니 속 열쇠가 손끝에 닿는다." }
+      ],
+      "choices": [
+        { "label": "열쇠로 연다", "if": "key == 1", "go": "room" },
+        {
+          "label": "자물쇠를 딴다",
+          "check": { "label": "손재주", "target": 50, "critical": 5, "fumble": 96 },
+          "success": "room",
+          "fail": { "set": { "hp": "-1" }, "text": "핀에 손가락을 찔렸다. 체력 {hp}." },
+          "fumble": { "go": "end_bad", "text": "자물쇠가 부러지며 함정이 작동했다." }
+        },
+        { "label": "주변을 뒤진다", "once": true, "set": { "key": "=1" }, "go": { "text": "화분 밑에서 녹슨 열쇠를 찾았다." } }
+      ]
+    },
+    "room": {
+      "title": "작은 방",
+      "text": "먼지 쌓인 상자 하나가 방 한가운데 놓여 있다.",
+      "choices": [
+        { "label": "상자를 연다", "go": "end_good" }
+      ]
+    },
+    "end_good": { "title": "보물", "text": "상자 안에서 빛바랜 지도가 나왔다.", "end": "좋은 결말" },
+    "end_bad": { "title": "쓰러짐", "text": "눈앞이 캄캄해진다.", "end": "나쁜 결말" }
+  }
+}
