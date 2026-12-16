@@ -20,9 +20,9 @@
     { "id": "dday", "name": "디데이", "version": "1.0.3", "kind": "code", "author": "리치",
       "description": "구분마다 디데이 카드를 만듭니다. 남은 날·지난 날, 매년 반복, 1일째부터 세기, 카드별 색·배경 이미지, 16:9 이미지로 저장.", "path": "plugins/dday",
       "sha256": { "plugin.json": "8317bd13686c0ea0ebac2385a0e2392fbc637ea4b1e4140053d9a5b7e6a6e023", "server.js": "839de0fc5bea24b8d6b06b370e72da3728130641270f229b8c7adbb014f84a58", "client.js": "002e6527faedf5944607fae2b55a4292f7d43a9887ec910d74d899dfae1fff37", "style.css": "80666ab76d0ab76a1893bf2fe95117a17547acb0ad4d6c134613874ccc733bc8" } },
-    { "id": "timeline", "name": "연표", "version": "1.0.1", "kind": "code", "author": "리치",
-      "description": "구분마다 연도·월 순서의 연표를 만듭니다. 수식어(제국력 등), 제목·소제목·내용, 관련 멤버.", "path": "plugins/timeline",
-      "sha256": { "plugin.json": "e729a204e882590cf798aa1ba279188c1c4433f82ab85f71a4d689e455da6d71", "server.js": "6223f7d6760a91c346bec525d76166e0c93d18d86cd642d40a3eb6be28a9ed82", "client.js": "efa438095a5e960eeee4c11e558a72bccb10df58c36c4573e41645528d484f3d", "style.css": "2036141474c7aacfd3c08b7f6220f03f5ce8a02c85e0571f192887c6210311e0" } },
+    { "id": "timeline", "name": "연표", "version": "1.1.0", "kind": "code", "author": "리치",
+      "description": "구분마다 연표를 만듭니다. 연도·월·일로 정렬하고 '제국력' 같은 수식어를 붙이며, 사건마다 제목·소제목·내용·관련 멤버·관련 글을 정합니다. 타래 첫 글에 장소·날짜를 넣으면 그 타래도 참여자 기준으로 올라옵니다.", "path": "plugins/timeline",
+      "sha256": { "plugin.json": "05e6147e0a82af64bc95c4d11bff8f14f1a872d5a5deece942b9577b8687c3d8", "server.js": "741292c258b10efa4a2cb285fcf02db939e4aa6a85c9a3d325300c7a4a73fadc", "client.js": "98b7eb5909b6af941cddf38dec4b6f5dd5994cc014aaf1671afe12e9d8043241", "style.css": "0ae2bf1a92e82b229d72960527335128c63a5e096cf3075706d1e2bb3727a705" } },
     { "id": "char-profile", "name": "간단 프로필", "version": "1.1.1", "kind": "code", "author": "리치",
       "description": "구분마다 사람마다 이미지·소개 글·항목/내용 표로 된 소개(프로필의 [소개] 단추로 여는 페이지)와 NPC 같은 별도 페이지.", "path": "plugins/char-profile",
       "sha256": { "plugin.json": "c775a3c84fb59796d98478039b0cc8d2c545329314cad35eea035d6703d9cb23", "server.js": "2690949925f2d5dc22c3d47ebba428e89d5dcbb5092999668a9761c892179049", "client.js": "f00d99fa8991ae63443eeffd327ce788ab124a1368d0e16fdb9c8ed95ca82c4a", "style.css": "f5ff62fb7aa5be2e7aab37a288f078c27e681a7782ba9459452cd0ea12b7bc14" } },
@@ -38,8 +38,8 @@
     { "id": "trpg-sheet", "name": "TRPG 시트", "version": "1.0.0", "kind": "code", "author": "리치",
       "description": "캐릭터(구분별 프로필)마다 스탯을 적어 두고 자동봇으로 [1d100<={근력}]·[CC<={근력}](크툴루의 부름 7판) 판정, :HP-3으로 값 바꾸기, 글쓰기 칸의 채팅 팔레트(코코포리아식).", "path": "plugins/trpg-sheet",
       "sha256": { "plugin.json": "165b3326b732caa497308bb63fb68d5908f207c5071692f22d07d2d2ef838908", "server.js": "632534ff8c154c9af2d2415ce7475fdc71e88bfd929d770b6e6fe29a419ebb1e", "client.js": "45add3b2f415bda969d117f4a20d7048d3751fdf29df31f1f08122899dde1ca6", "style.css": "b34d8a011155a7461a771b61fc7452d769183ca976f745b259d1d42517f1cc0d" } },
-    { "id": "insta", "name": "인스타그램 형식", "version": "1.1.0", "kind": "code", "author": "리치",
+    { "id": "insta", "name": "인스타그램 형식", "version": "1.2.0", "kind": "code", "author": "리치",
       "description": "구분의 보기 방식에 '인스타그램 형식'을 더합니다. 그 구분의 글은 1:1 사진 카드로, 타래는 게시물과 댓글로 보이고, 하트(좋아요)를 누를 수 있습니다. 글쓴이는 보여 줄 좋아요 수를 정하고, 게시물에 노래(유튜브)를 넣을 수 있습니다.", "path": "plugins/insta",
-      "sha256": { "plugin.json": "7a3362e8e3bc9a02c869957628302fdbcf57f9e88a57e38eb8cb976befe42a0d", "server.js": "b0b6edfb9c7ab2526e45dcef2464bf0ae055572fa375a00e7e06e2ee3d59c82d", "client.js": "dd37a3ac6524de265057e7dab967a71b1e034a50024d6381058283f48f51bdec", "style.css": "53444a7571da0e6bdd51f713ffc8a05d44ea3982ae49b4e369c0e5be66cf3e78" } }
+      "sha256": { "plugin.json": "d718ad41725cef7cf17708ca1fd2ef079936ac7cec134544f6bc2f18ce9597d1", "server.js": "b0b6edfb9c7ab2526e45dcef2464bf0ae055572fa375a00e7e06e2ee3d59c82d", "client.js": "516c5c0db4d4bcb42e3737d389d5ef598bec664745d6f586098e925d74a30676", "style.css": "53444a7571da0e6bdd51f713ffc8a05d44ea3982ae49b4e369c0e5be66cf3e78" } }
   ]
 }

@@ -1,5 +1,6 @@
 // 연표 플러그인(서버)
 // 구분마다 기본 수식어(t:<구분>:cfg)와 사건(t:<구분>:e:<번호>)을 둡니다.
+// 타래 첫 글에 장소·날짜(연도)를 넣으면 리치가 그 타래를 사건으로 알려 주고(threads), 고치면 그 글의 장소·날짜가 바뀝니다.
 // 사건 하나가 저장소 값 하나라서 두 사람이 동시에 다른 사건을 고쳐도 서로 덮어쓰지 않습니다. 값은 글처럼 암호화해 저장됩니다.
 const MAX = 500;
 const ID_RE = /^[a-z0-9]{4,20}$/;
@@ -18,9 +19,14 @@ export function cleanEntry(x, memberIds) {
   if (!Number.isInteger(year) || Math.abs(year) > YEAR_MAX) throw new Error('연도는 숫자로 입력해 주세요.');
   const month = Number(x.month) || 0;
   if (!Number.isInteger(month) || month < 0 || month > 12) throw new Error('월을 확인해 주세요.');
+  const day = Number(x.day) || 0;
+  if (!Number.isInteger(day) || day < 0 || day > 31) throw new Error('일을 확인해 주세요.');
+  if (day && !month) throw new Error('일을 적으려면 월도 골라 주세요.');
+  const postId = Number(x.postId) || 0;
+  if (!Number.isInteger(postId) || postId < 0 || postId > 999999999) throw new Error('관련 글 번호를 확인해 주세요.');
   const ok = new Set(memberIds.map(Number));
   const members = Array.from(new Set((Array.isArray(x.members) ? x.members : []).map(Number).filter(id => ok.has(id)))).sort((a, b) => a - b);
-  return { era: line(x.era, 12), year, month, title, subtitle: line(x.subtitle, 80), content: text(x.content, 3000), members };
+  return { era: line(x.era, 12), year, month, day, title, subtitle: line(x.subtitle, 80), content: text(x.content, 3000), members, postId };
 }
 async function auArg(ctx, au) {
   au = Number(au);
@@ -31,13 +37,14 @@ const pre = au => 't:' + au + ':e:';
 
 export default {
   api: {
-    /** 그 구분의 기본 수식어와 사건(정렬은 화면에서) */
+    /** 그 구분의 기본 수식어와 사건(정렬은 화면에서). threads: 장소·날짜를 넣은 타래 첫 글(리치가 알려 줌, 참여자 기준) */
     async list(ctx, au) {
       au = await auArg(ctx, au);
       const keys = await ctx.kv.list(pre(au));
       const got = await ctx.kv.getMany(keys.concat('t:' + au + ':cfg'));
       const cfg = got['t:' + au + ':cfg'] || {};
-      return { era: cfg.era || '', entries: keys.map(k => got[k]).filter(Boolean) };
+      const threads = typeof ctx.threadEvents === 'function' ? await ctx.threadEvents(au) : [];
+      return { era: cfg.era || '', entries: keys.map(k => got[k]).filter(Boolean), threads };
     },
     /** 구분의 기본 수식어(예: 제국력). 빈 값이면 수식어 없음 */
     async saveEra(ctx, au, era) {
