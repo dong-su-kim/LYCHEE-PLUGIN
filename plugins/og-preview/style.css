@@ -60,8 +60,31 @@
   border-radius: 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; cursor: pointer;
 }
 .oxs-line:hover { color: var(--ink); }
-.oxs-line[aria-pressed="true"] { color: var(--ink); background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.oxs-line[aria-pressed="true"] { color: var(--ink); }
+.oxs-line[aria-pressed="true"] .oxs-in {
+  background: color-mix(in srgb, var(--accent) 20%, transparent); border-radius: 3px; padding: 1px 0;
+  box-decoration-break: clone; -webkit-box-decoration-break: clone;
+}
+.oxs-line .oxs-out { color: var(--muted); }
 .oxs-line.is-para::before { content: ''; display: block; height: .55em; }
+/* 고른 문장의 [일부만]: 낱말을 눌러 넣을 부분만 */
+.oxs-trim {
+  display: inline-block; margin: 0 5px 0 1px; padding: 0 8px; vertical-align: 2px;
+  font: 500 .74rem/1.7 var(--font-ui); color: var(--muted);
+  border: 1px solid var(--rule); border-radius: 999px; background: var(--surface);
+}
+.oxs-trim:hover { color: var(--ink); }
+.oxs-trim[aria-pressed="true"], .oxs-trim[aria-expanded="true"] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.oxs-cut { display: block; margin: 6px 0 12px; padding: 10px 12px 12px; background: var(--sunk); border-radius: 10px; font-family: var(--font-ui); }
+.oxs-cut-tip { margin: 0 0 8px; font-size: .84rem; color: var(--muted); }
+.oxs-words { display: flex; flex-wrap: wrap; gap: 3px 2px; font-family: var(--font-body); font-size: 1rem; line-height: 1.4; }
+.oxs-word {
+  min-height: 34px; padding: 4px 6px; border-radius: 6px; color: var(--muted);
+  border: 1px solid transparent; background: transparent; font: inherit;
+}
+.oxs-word[aria-pressed="true"] { color: var(--ink); background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.oxs-word.is-anchor { border-color: var(--accent); }
+.oxs-cut-acts { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
 
 /* 배경 */
 .oxs-dots { display: flex; flex-wrap: wrap; gap: 10px; }
