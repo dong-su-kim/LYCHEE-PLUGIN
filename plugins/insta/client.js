@@ -26,10 +26,13 @@ lychee.plugin('insta', api => {
 
   // ── 좋아요 ──
   const meId = () => (api.me() ? api.me().id : 0);
+  // 리치에 '마음'이 있으면(2026년 12월 이후) 하트는 마음과 같습니다. 예전에 이 플러그인에 눌러 둔 하트도 함께 셉니다
+  const coreLikes = () => typeof api.likesOn === 'function' && api.likesOn();
   function likeOf(p) {
     const v = (p && p.ext && p.ext.insta) || {};
-    const by = Array.isArray(v.by) ? v.by.map(Number) : [];
-    return { by, n: v.n ? String(v.n) : '', mine: by.indexOf(meId()) >= 0 };
+    const legacy = Array.isArray(v.by) ? v.by.map(Number) : [];
+    const by = coreLikes() ? Array.from(new Set((Array.isArray(p && p.likes) ? p.likes.map(Number) : []).concat(legacy))) : legacy;
+    return { by, legacy, n: v.n ? String(v.n) : '', mine: by.indexOf(meId()) >= 0 };
   }
   const likeText = l => (l.n ? `좋아요 ${l.n}개` : l.by.length ? `좋아요 ${l.by.length.toLocaleString('ko-KR')}개` : '');
   const isTemp = p => !p || p.pending || !(p.id > 0);
@@ -422,9 +425,14 @@ lychee.plugin('insta', api => {
     const t0 = Date.now();
     pending.set(id, true);
     try {
-      const r = await api.call('like', id, on);
+      let r;
+      if (coreLikes()) {
+        if ((await api.like(id, on)) == null) throw new Error('마음을 찍지 못했습니다.');
+        // 예전 하트를 취소할 때는 이 플러그인 쪽 기록도 지움
+        r = !on && l.legacy.indexOf(meId()) >= 0 ? await api.call('like', id, false) : api.post(id);
+      } else r = await api.call('like', id, on);
       // 하트 애니메이션이 끝난 뒤 다시 그림
-      setTimeout(() => api.applyPost(r), Math.max(0, (burst ? 700 : 0) - (Date.now() - t0)));
+      setTimeout(() => api.applyPost(r || api.post(id)), Math.max(0, (burst ? 700 : 0) - (Date.now() - t0)));
     } catch (e) {
       paintLike(id, l.mine, l);
       api.toast(api.errMsg(e));

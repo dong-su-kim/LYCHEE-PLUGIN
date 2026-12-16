@@ -35,3 +35,10 @@
   .tl-date-row { grid-template-columns: 1fr 1fr; }
   .tl-date-row label:first-child { grid-column: 1 / -1; }
 }
+
+/* 1.1: 타래 사건(장소·날짜), 관련 글 */
+.tl-kind { margin-left: 6px; padding: 0 6px; border-radius: 5px; font-size: 0.7333rem; font-weight: 700; color: var(--muted); background: var(--sunk); }
+.tl-place { display: flex; align-items: center; gap: 4px; margin: 2px 0 0; font-size: 0.8667rem; color: var(--muted); }
+.tl-pin { width: 14px; height: 14px; flex: none; }
+.tl-excerpt { margin: 4px 0 0; font-size: 0.8667rem; color: var(--muted); }
+.tl-ev.is-thread .tl-dot { background: var(--accent); }
