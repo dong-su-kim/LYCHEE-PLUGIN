@@ -19,3 +19,5 @@ jobs:
         run: node tools/hash-index.mjs --check
       - name: 게임팩 검사
         run: node tools/gamepack.mjs build --all --check
+      - name: 장소 보기 지도 자료 검사
+        run: node tools/places-geo.mjs --check

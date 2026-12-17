@@ -7,31 +7,69 @@
 .pm-small { height: 30px; padding: 0 12px; font-size: 0.8667rem; }
 .pm-ico { width: 15px; height: 15px; flex: none; vertical-align: -2px; margin-right: 3px; color: var(--accent); }
 
-/* 지도 */
+/* 지도: Natural Earth의 땅·국경을 SVG로. 색은 사이트 꾸미기에서 섞어 만듦(밝은·어두운 화면 모두) */
 .pm-map {
+  --pm-sea: color-mix(in oklab, var(--bg) 88%, var(--accent));
+  --pm-land: var(--surface);
+  --pm-coast: color-mix(in oklab, var(--ink) 30%, var(--surface));
+  --pm-border: color-mix(in oklab, var(--ink) 26%, var(--surface));
   position: relative; height: min(56vh, 480px); min-height: 260px; overflow: hidden; border-radius: 12px;
-  border: 1px solid var(--rule); background: #dfe6e9; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
+  border: 1px solid var(--rule); background: var(--pm-sea); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
+}
+/* 어두운 화면: 바다는 바탕보다 조금, 땅은 카드 색보다 조금 밝게 해서 둘이 구별되게 */
+html[data-scheme="dark"] .pm-map {
+  --pm-sea: color-mix(in oklab, var(--bg) 93%, var(--accent));
+  --pm-land: color-mix(in oklab, var(--surface) 88%, var(--ink));
+  --pm-coast: color-mix(in oklab, var(--ink) 34%, var(--surface));
 }
 .pm-map:active { cursor: grabbing; }
 .pm-map.is-picking { cursor: crosshair; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent); }
 .pm-map:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.pm-tiles img { position: absolute; left: 0; top: 0; width: 256px; height: 256px; max-width: none; pointer-events: none; }
+.pm-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.pm-land { fill: var(--pm-land); fill-rule: evenodd; stroke: var(--pm-coast); stroke-width: 0.9px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.pm-border { fill: none; stroke: var(--pm-border); stroke-width: 0.8px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.pm-disputed { stroke-dasharray: 3 3; }
+.pm-geo-err { position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; padding: 6px 10px; border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 0.8667rem; text-align: center; }
+
+/* 나라 이름·도시 이름(겹치지 않는 것만) */
+.pm-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; font-family: var(--font-ui); }
+.pm-labels > span { position: absolute; left: 0; top: 0; white-space: nowrap; line-height: 1.2; }
+.pm-labels > [hidden] { display: none; }
+.pm-city {
+  translate: -4px -50%; padding-left: 10px; font-size: 12px; color: var(--muted);
+  text-shadow: 0 0 2px var(--pm-land), 0 0 2px var(--pm-land), 0 0 3px var(--pm-land);
+}
+.pm-city::before {
+  content: ''; position: absolute; left: 1px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%;
+  background: var(--muted); box-shadow: 0 0 0 1.5px var(--pm-land);
+}
+.pm-city.is-left { translate: calc(-100% + 4px) -50%; padding-left: 0; padding-right: 10px; }
+.pm-city.is-left::before { left: auto; right: 1px; }
+.pm-city.is-cap { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.pm-city.is-cap::before { background: var(--pm-land); box-shadow: 0 0 0 2px var(--ink); width: 5px; height: 5px; margin-top: -2.5px; left: 1.5px; }
+.pm-city.is-cap.is-left::before { left: auto; right: 1.5px; }
+.pm-country {
+  translate: -50% -50%; font-size: 11px; font-weight: 600; letter-spacing: 0.14em; color: var(--faint);
+  text-shadow: 0 0 2px var(--pm-land), 0 0 2px var(--pm-land);
+}
+
 .pm-pins { position: absolute; inset: 0; pointer-events: none; }
 .pm-pin {
   position: absolute; left: -14px; top: -34px; width: 28px; height: 34px; padding: 0; border: 0; background: none; pointer-events: auto;
   cursor: pointer; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3));
 }
 .pm-pin::before {
-  content: ''; position: absolute; left: 2px; top: 0; width: 24px; height: 24px; border-radius: 50% 50% 50% 0;
-  background: var(--accent); transform: rotate(-45deg); transform-origin: 50% 50%; top: 2px; border: 2px solid #fff;
+  content: ''; position: absolute; left: 2px; top: 2px; width: 24px; height: 24px; border-radius: 50% 50% 50% 0;
+  background: var(--accent); transform: rotate(-45deg); transform-origin: 50% 50%; border: 2px solid var(--surface);
 }
-.pm-pin span { position: relative; display: block; margin-top: 5px; font: 700 0.72rem/1.2 var(--font-ui); color: #fff; text-align: center; }
+.pm-pin span { position: relative; display: block; margin-top: 5px; font: 700 0.72rem/1.2 var(--font-ui); color: var(--accent-ink, #fff); text-align: center; }
 .pm-pin.is-sel::before { background: var(--ink); }
+.pm-pin.is-sel span { color: var(--surface); }
 .pm-pin:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
-.pm-zoom { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+.pm-zoom { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--surface); }
 .pm-zoom button { width: 34px; height: 34px; background: var(--surface); color: var(--ink); font: 600 1.1rem/1 var(--font-ui); border: 0; border-bottom: 1px solid var(--rule); }
 .pm-zoom button:last-child { border-bottom: 0; font-size: 0.95rem; }
-.pm-attr { position: absolute; right: 0; bottom: 0; margin: 0; padding: 2px 6px; font: 0.7rem/1.4 var(--font-ui); color: #333; background: rgba(255, 255, 255, .8); border-top-left-radius: 6px; }
+.pm-attr { position: absolute; right: 0; bottom: 0; margin: 0; padding: 2px 7px; font: 0.7rem/1.4 var(--font-ui); color: var(--muted); background: color-mix(in srgb, var(--surface) 82%, transparent); border-top-left-radius: 6px; }
 .pm-attr a { color: inherit; }
 .pm-pickbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); font-size: 0.9rem; }
 .pm-pickbar[hidden] { display: none; }
