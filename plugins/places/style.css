@@ -2,7 +2,7 @@
 .pm-page { padding: 16px 20px 32px; }
 .pm-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 12px; }
 .pm-au { display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 0.9333rem; white-space: nowrap; }
-.pm-au select { height: 34px; padding: 0 8px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); }
+.pm-au select { height: 34px; padding: 0 8px; border: 1px solid var(--rule); border-radius: calc(8px * var(--round, 1)); background: var(--surface); }
 .pm-sum { font-size: 0.8667rem; color: var(--muted); }
 .pm-small { height: 30px; padding: 0 12px; font-size: 0.8667rem; }
 .pm-ico { width: 15px; height: 15px; flex: none; vertical-align: -2px; margin-right: 3px; color: var(--accent); }
@@ -13,7 +13,7 @@
   --pm-land: var(--surface);
   --pm-coast: color-mix(in oklab, var(--ink) 30%, var(--surface));
   --pm-border: color-mix(in oklab, var(--ink) 26%, var(--surface));
-  position: relative; height: min(56vh, 480px); min-height: 260px; overflow: hidden; border-radius: 12px;
+  position: relative; height: min(56vh, 480px); min-height: 260px; overflow: hidden; border-radius: calc(12px * var(--round, 1));
   border: 1px solid var(--rule); background: var(--pm-sea); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
 }
 /* 어두운 화면: 바다는 바탕보다 조금, 땅은 카드 색보다 조금 밝게 해서 둘이 구별되게 */
@@ -29,7 +29,7 @@ html[data-scheme="dark"] .pm-map {
 .pm-land { fill: var(--pm-land); fill-rule: evenodd; stroke: var(--pm-coast); stroke-width: 0.9px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .pm-border { fill: none; stroke: var(--pm-border); stroke-width: 0.8px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .pm-disputed { stroke-dasharray: 3 3; }
-.pm-geo-err { position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; padding: 6px 10px; border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 0.8667rem; text-align: center; }
+.pm-geo-err { position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; padding: 6px 10px; border-radius: calc(8px * var(--round, 1)); background: var(--surface); color: var(--muted); font-size: 0.8667rem; text-align: center; }
 
 /* 나라 이름·도시 이름(겹치지 않는 것만) */
 .pm-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; font-family: var(--font-ui); }
@@ -65,23 +65,23 @@ html[data-scheme="dark"] .pm-map {
 .pm-pin span { position: relative; display: block; margin-top: 5px; font: 700 0.72rem/1.2 var(--font-ui); color: var(--accent-ink, #fff); text-align: center; }
 .pm-pin.is-sel::before { background: var(--ink); }
 .pm-pin.is-sel span { color: var(--surface); }
-.pm-pin:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
-.pm-zoom { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.pm-pin:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: calc(6px * var(--round, 1)); }
+.pm-zoom { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; border: 1px solid var(--rule); border-radius: calc(8px * var(--round, 1)); overflow: hidden; background: var(--surface); }
 .pm-zoom button { width: 34px; height: 34px; background: var(--surface); color: var(--ink); font: 600 1.1rem/1 var(--font-ui); border: 0; border-bottom: 1px solid var(--rule); }
 .pm-zoom button:last-child { border-bottom: 0; font-size: 0.95rem; }
-.pm-attr { position: absolute; right: 0; bottom: 0; margin: 0; padding: 2px 7px; font: 0.7rem/1.4 var(--font-ui); color: var(--muted); background: color-mix(in srgb, var(--surface) 82%, transparent); border-top-left-radius: 6px; }
+.pm-attr { position: absolute; right: 0; bottom: 0; margin: 0; padding: 2px 7px; font: 0.7rem/1.4 var(--font-ui); color: var(--muted); background: color-mix(in srgb, var(--surface) 82%, transparent); border-top-left-radius: calc(6px * var(--round, 1)); }
 .pm-attr a { color: inherit; }
-.pm-pickbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); font-size: 0.9rem; }
+.pm-pickbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; padding: 8px 12px; border-radius: calc(10px * var(--round, 1)); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); font-size: 0.9rem; }
 .pm-pickbar[hidden] { display: none; }
 
 /* 핀을 누르면: 그 장소의 타래 */
-.pm-card { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); }
+.pm-card { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: calc(12px * var(--round, 1)); background: var(--surface); }
 .pm-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .pm-card-head h3 { margin: 0; font-family: var(--font-display); font-size: 1.05rem; overflow-wrap: anywhere; }
-.pm-x { width: 30px; height: 30px; border-radius: 8px; color: var(--muted); font-size: 1.2rem; flex: none; }
+.pm-x { width: 30px; height: 30px; border-radius: calc(8px * var(--round, 1)); color: var(--muted); font-size: 1.2rem; flex: none; }
 .pm-label { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
 .pm-threads { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
-.pm-thread { display: block; width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px; background: var(--sunk); }
+.pm-thread { display: block; width: 100%; text-align: left; padding: 8px 10px; border-radius: calc(8px * var(--round, 1)); background: var(--sunk); }
 .pm-thread:hover { background: color-mix(in srgb, var(--accent) 10%, var(--sunk)); }
 .pm-thread b { display: block; font-weight: 600; overflow-wrap: anywhere; }
 .pm-thread small { display: block; margin-top: 1px; font-size: 0.8rem; color: var(--muted); }
@@ -107,7 +107,7 @@ html[data-scheme="dark"] .pm-map {
 .pm-find-row input { flex: 1; min-width: 0; }
 .pm-sub { margin: 4px 0 6px; font-size: 0.86rem; font-weight: 600; color: var(--muted); }
 .pm-cands { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 300px; overflow: auto; }
-.pm-cand { display: block; width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--rule); background: var(--surface); }
+.pm-cand { display: block; width: 100%; text-align: left; padding: 8px 10px; border-radius: calc(8px * var(--round, 1)); border: 1px solid var(--rule); background: var(--surface); }
 .pm-cand:hover { border-color: var(--accent); }
 .pm-cand b { display: block; font-weight: 600; }
 .pm-cand small { display: block; font-size: 0.78rem; color: var(--muted); overflow-wrap: anywhere; }

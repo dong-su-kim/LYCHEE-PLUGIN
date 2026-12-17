@@ -1,5 +1,5 @@
 .lp-card {
-  display: flex; gap: 12px; max-width: 520px; border: 1px solid var(--rule); border-radius: 12px; overflow: hidden;
+  display: flex; gap: 12px; max-width: 520px; border: 1px solid var(--rule); border-radius: calc(12px * var(--round, 1)); overflow: hidden;
   background: var(--surface); color: var(--ink); text-decoration: none;
 }
 .lp-card:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--rule)); }
