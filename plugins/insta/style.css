@@ -115,6 +115,10 @@
 .skin-insta.ig-reply .ig-c { padding: 4px 0; }
 .feed > .post.skin-insta.ig-root + .post.skin-insta.ig-reply.th-cont { margin-top: -4px; }
 .feed > .post.skin-insta.ig-reply:has(+ .post:not(.th-cont)), .feed > .post.skin-insta.ig-reply:last-child { padding-bottom: 12px; }
+/* 홈에서 접힌 댓글: 인스타그램처럼 짧은 줄 + '이어진 글 N개 더 보기'(댓글 글자 칸에 맞춤) */
+.feed > .feed-fold[data-skin="insta"] { display: flex; align-items: center; gap: 12px; min-height: 30px; padding: 0 16px 6px 58px; font: 600 0.8333rem var(--font-ui); color: var(--muted); }
+.feed > .feed-fold[data-skin="insta"]::before { visibility: visible; width: 24px; height: 1px; align-self: center; background: currentColor; opacity: .6; }
+.feed > .feed-fold[data-skin="insta"]:hover { background: none; color: var(--ink); }
 
 /* ── 타래 ── */
 #thread-list[data-skin="insta"] { padding-bottom: 8px; }
