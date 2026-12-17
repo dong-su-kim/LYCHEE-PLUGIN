@@ -24,7 +24,7 @@
 .ig-track { display: flex; height: 100%; transform: translateX(calc(var(--i, 0) * -100%)); transition: transform .32s cubic-bezier(.2, .7, .2, 1); }
 .ig-slide { flex: 0 0 100%; height: 100%; display: block; }
 .ig-slide img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-drag: none; }
-.ig-count { position: absolute; top: 12px; right: 12px; padding: 3px 9px; border-radius: 999px; background: rgba(18, 16, 28, .62); color: #fff; font: 600 12px/1.4 var(--font-ui); }
+.ig-count { position: absolute; top: 12px; right: 12px; padding: 3px 9px; border-radius: var(--pill, 999px); background: rgba(18, 16, 28, .62); color: #fff; font: 600 12px/1.4 var(--font-ui); }
 .ig-nav {
   position: absolute; top: 50%; translate: 0 -50%; width: 30px; height: 30px; display: grid; place-items: center;
   border-radius: 50%; background: rgba(255, 255, 255, .88); color: #24213a; box-shadow: 0 1px 6px rgba(0, 0, 0, .18);
@@ -44,7 +44,7 @@
 .ig-cover p { margin: 0; display: grid; gap: 4px; font-family: var(--font-ui); }
 .ig-cover b { font-size: 1rem; }
 .ig-cover span { font-size: 0.9rem; opacity: .9; overflow-wrap: anywhere; }
-.ig-cover-btn { padding: 7px 16px; border: 1px solid rgba(255, 255, 255, .7); border-radius: 999px; color: #fff; font: 600 0.8667rem var(--font-ui); }
+.ig-cover-btn { padding: 7px 16px; border: 1px solid rgba(255, 255, 255, .7); border-radius: var(--pill, 999px); color: #fff; font: 600 0.8667rem var(--font-ui); }
 
 /* 두 번 눌러 좋아요: 가운데 하트 */
 .ig-burst { position: absolute; left: 50%; top: 50%; translate: -50% -50%; pointer-events: none; opacity: 0; }
@@ -83,7 +83,7 @@
 .ig-morecap, .ig-allc { display: block; margin: 4px var(--ig-pad) 0; color: var(--muted); font: 0.9rem var(--font-ui); text-align: left; }
 .ig-flags { margin: 6px var(--ig-pad) 0; color: var(--faint); font: 0.8rem var(--font-ui); }
 .ig-cwline { font-family: var(--font-ui); font-size: 0.9rem; color: var(--muted); }
-.ig-cwtag { display: inline-block; margin-right: 6px; padding: 0 6px; border: 1px solid var(--rule); border-radius: 4px; font: 600 0.7333rem/1.5 var(--font-ui); color: var(--muted); vertical-align: 1px; }
+.ig-cwtag { display: inline-block; margin-right: 6px; padding: 0 6px; border: 1px solid var(--rule); border-radius: calc(4px * var(--round, 1)); font: 600 0.7333rem/1.5 var(--font-ui); color: var(--muted); vertical-align: 1px; }
 .ig-cwtoggle { margin-left: 8px; color: var(--accent); font: 600 0.8667rem var(--font-ui); }
 .ig-cwbody { display: block; margin-top: 4px; }
 .ig-cwbody[hidden] { display: none; }
@@ -101,7 +101,7 @@
 .ig-heart.sm .ig-i { width: 15px; height: 15px; stroke-width: 2; }
 .ig-cpics { display: flex; gap: 6px; margin-top: 6px; }
 .ig-cpics[hidden] { display: none; }
-.ig-cpic { width: 72px; height: 72px; border-radius: 8px; overflow: hidden; background: var(--sunk); }
+.ig-cpic { width: 72px; height: 72px; border-radius: calc(8px * var(--round, 1)); overflow: hidden; background: var(--sunk); }
 .ig-cpic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ig-c.is-pending { opacity: .6; }
 .ig-gone { margin: 0; padding: 10px 0; color: var(--faint); font: 0.9rem var(--font-ui); }
@@ -124,13 +124,13 @@
 .ig-cs-h { margin: 8px 0 4px; font: 600 0.9rem var(--font-ui); color: var(--muted); }
 .ig-sub { margin-left: 42px; }
 .ig-cgroup + .ig-cgroup { margin-top: 2px; }
-.ig-c.is-target { margin-inline: -10px; padding-inline: 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.ig-c.is-target { margin-inline: -10px; padding-inline: 10px; border-radius: calc(10px * var(--round, 1)); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .ig-c.is-focus, .ig-c.flash, .ig-post.flash { animation: ig-flash 1.7s ease-out 1; }
 @keyframes ig-flash { from { background: color-mix(in srgb, var(--c, var(--accent)) 16%, transparent); } to { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .ig-c.is-focus, .ig-c.flash, .ig-post.flash { animation: none; } }
 
 /* ── 창 ── */
-.ig-menu { display: grid; margin-top: 8px !important; border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
+.ig-menu { display: grid; margin-top: 8px !important; border: 1px solid var(--rule); border-radius: calc(12px * var(--round, 1)); overflow: hidden; }
 .ig-menu button { padding: 13px 16px; text-align: center; font-family: var(--font-ui); background: none; border: 0; }
 .ig-menu button + button { border-top: 1px solid var(--rule); }
 .ig-menu button:hover { background: var(--sunk); }

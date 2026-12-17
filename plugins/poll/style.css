@@ -1,7 +1,7 @@
 .poll { display: grid; gap: 6px; max-width: 420px; }
 .poll-opt {
   position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  min-height: 38px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface);
+  min-height: 38px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: calc(10px * var(--round, 1)); background: var(--surface);
   color: var(--ink); text-align: left; overflow: hidden; cursor: pointer;
 }
 .poll-opt:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--rule)); }

@@ -2,7 +2,7 @@
 .tl-page { padding: 16px 20px 32px; }
 .tl-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 12px; }
 .tl-au { display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 0.9333rem; white-space: nowrap; }
-.tl-au select { height: 34px; padding: 0 8px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); }
+.tl-au select { height: 34px; padding: 0 8px; border: 1px solid var(--rule); border-radius: calc(8px * var(--round, 1)); background: var(--surface); }
 .tl-era { font-size: 0.8667rem; color: var(--muted); white-space: nowrap; }
 .tl-era b { color: var(--ink); font-weight: 600; }
 .tl-add { margin-left: auto; }
@@ -14,7 +14,7 @@
 .tl-year-head::before { content: ''; position: absolute; left: 1px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--accent); }
 .tl-ev { position: relative; display: flex; gap: 10px; padding: 0 0 16px; }
 .tl-dot { position: absolute; left: -20px; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 2px var(--accent); }
-.tl-main { min-width: 0; flex: 1; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); }
+.tl-main { min-width: 0; flex: 1; padding: 12px 14px; border: 1px solid var(--rule); border-radius: calc(12px * var(--round, 1)); background: var(--surface); }
 .tl-when { margin: 0; color: var(--accent); font-size: 0.8rem; font-weight: 600; }
 .tl-title { margin: 2px 0 0; font-family: var(--font-display); font-size: 1.05rem; overflow-wrap: anywhere; }
 .tl-sub { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
@@ -22,10 +22,10 @@
 .tl-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .tl-who { display: flex; flex-wrap: wrap; gap: 4px 10px; flex: 1; min-width: 0; font-size: 0.8667rem; color: var(--muted); }
 .tl-person { display: inline-flex; align-items: center; gap: 4px; }
-.tl-common { padding: 1px 8px; border-radius: 999px; background: var(--sunk); border: 1px solid var(--rule); font-size: 0.8rem; }
+.tl-common { padding: 1px 8px; border-radius: var(--pill, 999px); background: var(--sunk); border: 1px solid var(--rule); font-size: 0.8rem; }
 
 .tl-date-row { display: grid; grid-template-columns: 1.2fr 1fr 0.9fr; gap: 10px; }
-.tl-date-row select { height: 42px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); padding: 0 8px; }
+.tl-date-row select { height: 42px; border: 1px solid var(--rule); border-radius: calc(8px * var(--round, 1)); background: var(--surface); padding: 0 8px; }
 .tl-members { display: grid; gap: 6px; }
 .tl-members .check span { display: inline-flex; align-items: center; gap: 6px; }
 
@@ -37,7 +37,7 @@
 }
 
 /* 1.1: 타래 사건(장소·날짜), 관련 글 */
-.tl-kind { margin-left: 6px; padding: 0 6px; border-radius: 5px; font-size: 0.7333rem; font-weight: 700; color: var(--muted); background: var(--sunk); }
+.tl-kind { margin-left: 6px; padding: 0 6px; border-radius: calc(5px * var(--round, 1)); font-size: 0.7333rem; font-weight: 700; color: var(--muted); background: var(--sunk); }
 .tl-place { display: flex; align-items: center; gap: 4px; margin: 2px 0 0; font-size: 0.8667rem; color: var(--muted); }
 .tl-pin { width: 14px; height: 14px; flex: none; }
 .tl-excerpt { margin: 4px 0 0; font-size: 0.8667rem; color: var(--muted); }

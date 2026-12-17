@@ -2,13 +2,13 @@
 .dd-page { padding: 16px 20px 32px; }
 .dd-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 18px; }
 .dd-au { display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 0.9333rem; white-space: nowrap; }
-.dd-au select { height: 34px; padding: 0 8px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); }
+.dd-au select { height: 34px; padding: 0 8px; border: 1px solid var(--rule); border-radius: calc(8px * var(--round, 1)); background: var(--surface); }
 .dd-views { grid-template-columns: auto auto auto; }
 .dd-add { margin-left: auto; }
 
 /* 카드 */
 .dd-card {
-  position: relative; overflow: hidden; border-radius: 16px; aspect-ratio: 4 / 3;
+  position: relative; overflow: hidden; border-radius: calc(16px * var(--round, 1)); aspect-ratio: 4 / 3;
   background: var(--dd-bg); color: var(--dd-ink); display: grid; place-items: center; text-align: center;
   cursor: pointer; isolation: isolate;
 }
@@ -28,7 +28,7 @@
 
 /* 아이콘: 배경 이미지를 작은 원으로 */
 .dd-v-icon { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 18px 10px; }
-.dd-icon { display: grid; justify-items: center; gap: 4px; text-align: center; min-width: 0; padding: 6px 2px; border-radius: 12px; }
+.dd-icon { display: grid; justify-items: center; gap: 4px; text-align: center; min-width: 0; padding: 6px 2px; border-radius: calc(12px * var(--round, 1)); }
 .dd-icon:hover { background: var(--sunk); }
 .dd-icon b { font-family: var(--font-display); font-size: 1.05rem; }
 .dd-icon span:last-child { font-size: 0.8667rem; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -42,7 +42,7 @@
 
 /* 목록 */
 .dd-v-list { display: grid; gap: 2px; }
-.dd-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 8px; border-radius: 10px; text-align: left; }
+.dd-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 8px; border-radius: calc(10px * var(--round, 1)); text-align: left; }
 .dd-row:hover { background: var(--sunk); }
 .dd-row-main { display: grid; min-width: 0; flex: 1; }
 .dd-row-main b, .dd-row-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
