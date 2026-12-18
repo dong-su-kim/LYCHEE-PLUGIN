@@ -25,6 +25,8 @@
 .dd-date { font-size: 0.8667rem; opacity: .85; }
 .dd-note { font-size: 0.8667rem; opacity: .8; margin-top: 6px !important; }
 .dd-v-card { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+/* 아직 디데이가 없을 때의 안내는 격자 한 칸이 아니라 한 줄 전체(리치 본체가 예전 판이어도) */
+.dd-v-card > .empty, .dd-v-icon > .empty, .dd-v-list > .empty { grid-column: 1 / -1; }
 
 /* 아이콘: 배경 이미지를 작은 원으로 */
 .dd-v-icon { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 18px 10px; }
@@ -58,7 +60,7 @@
 .dd-colors { gap: 12px; }
 
 @media (max-width: 720px) {
-  .dd-page { padding: 12px 14px 28px; }
+  .dd-page { padding: 12px 20px 28px; } /* 옆 여백은 리치의 다른 화면(20px)과 같게 */
   .dd-add { margin-left: 0; }
   .dd-v-card { grid-template-columns: 1fr 1fr; gap: 10px; }
   .dd-big { font-size: 2rem; }

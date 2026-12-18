@@ -409,38 +409,38 @@ lychee.plugin('trpg-log', api => {
     const q = f.q.trim().toLowerCase();
     const items = st.list.filter(m => (f.au === 'all' || String(m.au || 0) === f.au) &&
       (!q || [m.title, m.memo, m.file].concat((m.speakers || []).map(s => s[0])).join('\n').toLowerCase().includes(q)));
-    box.innerHTML = `<div class="tl-page">
-      <div class="tl-head">
-        <label class="tl-au">구분 <select>${auOptions(f.au, true)}</select></label>
-        <input type="search" class="tl-q" placeholder="제목·화자·메모로 찾기" value="${esc(f.q)}" aria-label="기록 찾기">
-        <button type="button" class="btn btn-primary tl-add">기록 올리기</button>
+    box.innerHTML = `<div class="tlg-page">
+      <div class="tlg-head">
+        <label class="tlg-au">구분 <select>${auOptions(f.au, true)}</select></label>
+        <input type="search" class="tlg-q" placeholder="제목·화자·메모로 찾기" value="${esc(f.q)}" aria-label="기록 찾기">
+        <button type="button" class="btn btn-primary tlg-add">기록 올리기</button>
       </div>
-      <div class="tl-items">${items.length ? items.map(itemHTML).join('') : st.list.length
+      <div class="tlg-items">${items.length ? items.map(itemHTML).join('') : st.list.length
         ? api.emptyHTML('조건에 맞는 기록이 없습니다.', '구분이나 찾는 말을 바꿔 보세요.')
         : api.emptyHTML('아직 올린 기록이 없습니다.', '[기록 올리기]로 코코포리아나 Roll20에서 내려받은 로그를 올리면 여기서 읽을 수 있습니다.')}</div>
       ${st.list.length >= (max || 300) ? `<p class="hint-line">기록은 ${nf(max || 300)}개까지 올릴 수 있습니다.</p>` : ''}
     </div>`;
-    box.querySelector('.tl-au select').addEventListener('change', e => { f.au = e.target.value; drawList(box, max); });
-    const qi = box.querySelector('.tl-q');
+    box.querySelector('.tlg-au select').addEventListener('change', e => { f.au = e.target.value; drawList(box, max); });
+    const qi = box.querySelector('.tlg-q');
     qi.addEventListener('input', () => {
       f.q = qi.value;
       const pos = qi.selectionStart;
       drawList(box, max);
-      const again = box.querySelector('.tl-q');
+      const again = box.querySelector('.tlg-q');
       again.focus();
       try { again.setSelectionRange(pos, pos); } catch (e) { /* 지원하지 않으면 그대로 */ }
     });
-    box.querySelector('.tl-add').addEventListener('click', () => openUpload(box));
+    box.querySelector('.tlg-add').addEventListener('click', () => openUpload(box));
     box.querySelectorAll('[data-log]').forEach(b => b.addEventListener('click', () => api.go('read', { id: b.dataset.log })));
   }
   function itemHTML(m) {
-    const names = (m.speakers || []).slice(0, 8).map(s => `<span style="--tl-c:${esc(s[1] || hashColor(s[0]))}">${esc(s[0])}</span>`).join('');
-    return `<button type="button" class="tl-item" data-log="${esc(m.id)}">
-      <span class="tl-item-top"><span class="tl-src tl-src-${esc(m.source)}">${esc(SRC_NAME[m.source] || m.source)}</span>
-        <b class="tl-item-title">${esc(m.title)}</b>${m.au ? `<span class="au-tag">${esc(api.auName(m.au))}</span>` : ''}</span>
-      <span class="tl-item-meta">${esc(metaLine(m))}</span>
-      ${names ? `<span class="tl-names">${names}</span>` : ''}
-      ${m.memo ? `<span class="tl-item-memo">${esc(m.memo.split('\n')[0])}</span>` : ''}
+    const names = (m.speakers || []).slice(0, 8).map(s => `<span style="--tlg-c:${esc(s[1] || hashColor(s[0]))}">${esc(s[0])}</span>`).join('');
+    return `<button type="button" class="tlg-item" data-log="${esc(m.id)}">
+      <span class="tlg-item-top"><span class="tlg-src tlg-src-${esc(m.source)}">${esc(SRC_NAME[m.source] || m.source)}</span>
+        <b class="tlg-item-title">${esc(m.title)}</b>${m.au ? `<span class="au-tag">${esc(api.auName(m.au))}</span>` : ''}</span>
+      <span class="tlg-item-meta">${esc(metaLine(m))}</span>
+      ${names ? `<span class="tlg-names">${names}</span>` : ''}
+      ${m.memo ? `<span class="tlg-item-memo">${esc(m.memo.split('\n')[0])}</span>` : ''}
     </button>`;
   }
 
@@ -485,13 +485,13 @@ lychee.plugin('trpg-log', api => {
   function openUpload(listBox) {
     const S = { parsed: null };
     const curAu = st.filter.au === 'all' ? 0 : Number(st.filter.au) || 0;
-    api.openModal(api.modalHead('TRPG 기록 올리기') + `<form class="stack modal-body tl-up" novalidate>
+    api.openModal(api.modalHead('TRPG 기록 올리기') + `<form class="stack modal-body tlg-up" novalidate>
         <p class="hint-line">코코포리아: 방 메뉴의 [로그 출력]으로 받은 .html(또는 .zip) 파일. Roll20: 게임 페이지의 [Chat Archive]를 열고 브라우저에서 ‘다른 이름으로 저장’한 .html 파일, 또는 채팅 기록을 드래그해 복사한 뒤 아래 칸에 붙여넣기. 파일은 이 브라우저에서 읽고, 대사만 압축해 사이트에 올립니다.</p>
-        <label class="tl-drop"><input type="file" accept=".html,.htm,.zip,.json,text/html,application/zip,application/json" multiple>
+        <label class="tlg-drop"><input type="file" accept=".html,.htm,.zip,.json,text/html,application/zip,application/json" multiple>
           <span><b>파일 고르기</b> 또는 여기로 끌어 놓기<br><small>여러 개를 고르면 한 기록으로 합칩니다</small></span></label>
-        <div class="tl-paste" contenteditable="true" role="textbox" aria-label="Roll20 채팅 붙여넣기" data-ph="Roll20 채팅을 복사해 여기에 붙여넣기(Ctrl+V)"></div>
-        <div class="tl-sum" role="status"></div>
-        <div class="tl-fields" hidden>
+        <div class="tlg-paste" contenteditable="true" role="textbox" aria-label="Roll20 채팅 붙여넣기" data-ph="Roll20 채팅을 복사해 여기에 붙여넣기(Ctrl+V)"></div>
+        <div class="tlg-sum" role="status"></div>
+        <div class="tlg-fields" hidden>
           <label>제목 <input name="title" maxlength="100" required></label>
           <label>구분 <select name="au">${auOptions(curAu, false)}</select></label>
           <label>메모 <textarea name="memo" maxlength="1000" rows="2" placeholder="시나리오, 참가자, 회차 등(선택)"></textarea></label>
@@ -499,12 +499,12 @@ lychee.plugin('trpg-log', api => {
         <p class="form-err" role="alert"></p>
         <div class="row"><button type="submit" class="btn btn-primary" disabled>올리기</button><button type="button" class="btn" data-act="close">취소</button></div>
       </form>`, card => {
-      const f = card.querySelector('.tl-up');
+      const f = card.querySelector('.tlg-up');
       const err = f.querySelector('.form-err');
-      const sum = f.querySelector('.tl-sum');
+      const sum = f.querySelector('.tlg-sum');
       const btn = f.querySelector('[type=submit]');
-      const drop = f.querySelector('.tl-drop');
-      const paste = f.querySelector('.tl-paste');
+      const drop = f.querySelector('.tlg-drop');
+      const paste = f.querySelector('.tlg-paste');
       const take = async (docs, label) => {
         err.textContent = '';
         sum.textContent = '읽는 중…';
@@ -517,7 +517,7 @@ lychee.plugin('trpg-log', api => {
           sum.textContent = '';
           err.textContent = api.errMsg(ex);
           btn.disabled = true;
-          f.querySelector('.tl-fields').hidden = true;
+          f.querySelector('.tlg-fields').hidden = true;
         }
       };
       const showSummary = (p, label) => {
@@ -528,11 +528,11 @@ lychee.plugin('trpg-log', api => {
         const top = Array.from(names).sort((a, b) => b[1] - a[1]).slice(0, 10).map(x => x[0]);
         const ts = p.raws.map(m => m.ts).filter(Boolean);
         sum.innerHTML = `<p><b>${esc(SRC_NAME[p.source])}</b> 기록 · ${esc(label)} · 대사 ${nf(p.raws.length)}개${ts.length ? ` · ${esc(dayOf(Math.min(...ts)))}~${esc(dayOf(Math.max(...ts)))}` : ''}</p>
-          ${top.length ? `<p class="tl-sum-names">화자: ${top.map(esc).join(', ')}${names.size > top.length ? ` 외 ${nf(names.size - top.length)}명` : ''}</p>` : ''}
-          ${tabs.size > 1 ? `<fieldset class="fs"><legend>올릴 탭</legend><div class="checks tl-tabs">${Array.from(tabs).map(([t, n], i) =>
+          ${top.length ? `<p class="tlg-sum-names">화자: ${top.map(esc).join(', ')}${names.size > top.length ? ` 외 ${nf(names.size - top.length)}명` : ''}</p>` : ''}
+          ${tabs.size > 1 ? `<fieldset class="fs"><legend>올릴 탭</legend><div class="checks tlg-tabs">${Array.from(tabs).map(([t, n], i) =>
             `<label class="check"><input type="checkbox" name="tab" value="${i}" checked><span>${esc(t || '(탭 없음)')} <small>${nf(n)}</small></span></label>`).join('')}</div></fieldset>` : ''}`;
         S.tabNames = Array.from(tabs.keys());
-        f.querySelector('.tl-fields').hidden = false;
+        f.querySelector('.tlg-fields').hidden = false;
         if (!f.elements.title.value) f.elements.title.value = titleFrom(p);
         btn.disabled = false;
       };
@@ -632,10 +632,10 @@ lychee.plugin('trpg-log', api => {
   const PAGE = 300;
   async function renderRead(box, params) {
     const id = String(params.id || '');
-    box.innerHTML = '<div class="loading tl-loading">불러오는 중…</div>';
+    box.innerHTML = '<div class="loading tlg-loading">불러오는 중…</div>';
     let got;
     try {
-      got = await loadBody(id, p => { const l = box.querySelector('.tl-loading'); if (l) l.textContent = `불러오는 중… ${p}%`; });
+      got = await loadBody(id, p => { const l = box.querySelector('.tlg-loading'); if (l) l.textContent = `불러오는 중… ${p}%`; });
     } catch (e) {
       box.innerHTML = api.emptyHTML(/삭제된/.test(api.errMsg(e)) ? '삭제된 기록입니다.' : '기록을 불러오지 못했습니다.', api.errMsg(e));
       return;
@@ -649,11 +649,11 @@ lychee.plugin('trpg-log', api => {
     const m = R.meta;
     const me = api.me();
     const by = api.persona(m.by, 0);
-    return `<div class="tl-rhead">
-      <h2 class="tl-rtitle">${esc(m.title)}</h2>
-      <p class="tl-rmeta">${esc(metaLine(m))}${m.au ? ` · <span class="au-tag">${esc(api.auName(m.au))}</span>` : ''} · ${esc(by ? by.displayName : '')} 올림</p>
-      ${m.memo ? `<p class="tl-memo">${esc(m.memo).replace(/\n/g, '<br>')}</p>` : ''}
-      <div class="tl-rbtns">
+    return `<div class="tlg-rhead">
+      <h2 class="tlg-rtitle">${esc(m.title)}</h2>
+      <p class="tlg-rmeta">${esc(metaLine(m))}${m.au ? ` · <span class="au-tag">${esc(api.auName(m.au))}</span>` : ''} · ${esc(by ? by.displayName : '')} 올림</p>
+      ${m.memo ? `<p class="tlg-memo">${esc(m.memo).replace(/\n/g, '<br>')}</p>` : ''}
+      <div class="tlg-rbtns">
         <button type="button" class="link-btn" data-x="edit">정보 수정</button>
         <button type="button" class="link-btn" data-x="txt">텍스트로 받기</button>
         ${me && m.by === me.id ? '<button type="button" class="link-btn danger" data-x="del">삭제</button>' : ''}
@@ -669,31 +669,31 @@ lychee.plugin('trpg-log', api => {
     const spOrder = b.sp.map((s, i) => i).filter(i => spCount[i] && !isSys(b.sp[i])).sort((x, y) => spCount[y] - spCount[x]);
     const hasWhisper = b.m.some(x => x.k === 'w');
     const hasDice = b.m.some(x => x.k === 'r' || x.ir || x.x.indexOf('＞') >= 0);
-    box.innerHTML = `<div class="tl-read">
-      <div class="tl-rhead-box">${headHTML(R)}</div>
-      <div class="tl-tools">
-        ${b.tabs.length > 1 ? `<div class="tl-chips" role="group" aria-label="탭">${b.tabs.map((t, i) =>
-          `<button type="button" class="tl-chip" data-tab="${i}" aria-pressed="false">${esc(t || '(탭 없음)')} <small>${nf(tabCount[i])}</small></button>`).join('')}</div>` : ''}
-        <div class="tl-filters">
-          <input type="search" class="tl-rq" placeholder="대사 찾기" aria-label="대사 찾기">
-          ${spOrder.length > 1 ? `<select class="tl-sp" aria-label="화자"><option value="-1">모든 화자</option>${spOrder.map(i =>
+    box.innerHTML = `<div class="tlg-read">
+      <div class="tlg-rhead-box">${headHTML(R)}</div>
+      <div class="tlg-tools">
+        ${b.tabs.length > 1 ? `<div class="tlg-chips" role="group" aria-label="탭">${b.tabs.map((t, i) =>
+          `<button type="button" class="tlg-chip" data-tab="${i}" aria-pressed="false">${esc(t || '(탭 없음)')} <small>${nf(tabCount[i])}</small></button>`).join('')}</div>` : ''}
+        <div class="tlg-filters">
+          <input type="search" class="tlg-rq" placeholder="대사 찾기" aria-label="대사 찾기">
+          ${spOrder.length > 1 ? `<select class="tlg-sp" aria-label="화자"><option value="-1">모든 화자</option>${spOrder.map(i =>
             `<option value="${i}">${esc(b.sp[i].n)} (${nf(spCount[i])})</option>`).join('')}</select>` : ''}
-          ${hasDice ? '<label class="check tl-dicechk"><input type="checkbox" class="tl-dice"><span>주사위만</span></label>' : ''}
-          ${hasWhisper ? '<label class="check"><input type="checkbox" class="tl-nowh"><span>귓속말 숨기기</span></label>' : ''}
+          ${hasDice ? '<label class="check tlg-dicechk"><input type="checkbox" class="tlg-dice"><span>주사위만</span></label>' : ''}
+          ${hasWhisper ? '<label class="check"><input type="checkbox" class="tlg-nowh"><span>귓속말 숨기기</span></label>' : ''}
         </div>
-        <p class="tl-count" role="status"></p>
+        <p class="tlg-count" role="status"></p>
       </div>
-      <div class="tl-log" role="log" aria-label="기록"></div>
-      <div class="tl-more"></div>
+      <div class="tlg-log" role="log" aria-label="기록"></div>
+      <div class="tlg-more"></div>
     </div>`;
     // 프로필 그림을 못 불러오면(지운 그림, 로그인해야 보이는 그림) 첫 글자로
-    box.querySelector('.tl-log').addEventListener('error', e => {
+    box.querySelector('.tlg-log').addEventListener('error', e => {
       const img = e.target;
-      if (!img || !img.classList || !img.classList.contains('tl-av')) return;
+      if (!img || !img.classList || !img.classList.contains('tlg-av')) return;
       const sp = R.body.sp[+img.dataset.s];
       if (sp) img.outerHTML = letterAv(sp);
     }, true);
-    const head = box.querySelector('.tl-rhead-box');
+    const head = box.querySelector('.tlg-rhead-box');
     head.addEventListener('click', e => {
       const x = e.target.closest('[data-x]');
       if (!x) return;
@@ -708,12 +708,12 @@ lychee.plugin('trpg-log', api => {
       applyFilter(box, R);
     }));
     let qt = 0;
-    box.querySelector('.tl-rq').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { R.f.q = e.target.value.trim(); applyFilter(box, R); }, 200); });
-    const spSel = box.querySelector('.tl-sp');
+    box.querySelector('.tlg-rq').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { R.f.q = e.target.value.trim(); applyFilter(box, R); }, 200); });
+    const spSel = box.querySelector('.tlg-sp');
     if (spSel) spSel.addEventListener('change', () => { R.f.sp = +spSel.value; applyFilter(box, R); });
-    const dice = box.querySelector('.tl-dice');
+    const dice = box.querySelector('.tlg-dice');
     if (dice) dice.addEventListener('change', () => { R.f.dice = dice.checked; applyFilter(box, R); });
-    const nowh = box.querySelector('.tl-nowh');
+    const nowh = box.querySelector('.tlg-nowh');
     if (nowh) nowh.addEventListener('change', () => { R.f.noWhisper = nowh.checked; applyFilter(box, R); });
     applyFilter(box, R);
   }
@@ -734,15 +734,15 @@ lychee.plugin('trpg-log', api => {
       R.list.push(i);
     }
     const filtered = f.tabs.size || f.sp >= 0 || f.dice || f.noWhisper || q;
-    box.querySelector('.tl-count').textContent = filtered ? `대사 ${nf(R.list.length)}개 / 전체 ${nf(b.m.length)}개` : `대사 ${nf(b.m.length)}개`;
+    box.querySelector('.tlg-count').textContent = filtered ? `대사 ${nf(R.list.length)}개 / 전체 ${nf(b.m.length)}개` : `대사 ${nf(b.m.length)}개`;
     R.shown = 0;
     R.prev = null;
-    const log = box.querySelector('.tl-log');
+    const log = box.querySelector('.tlg-log');
     log.innerHTML = R.list.length ? '' : api.emptyHTML('조건에 맞는 대사가 없습니다.', '');
     more(box, R);
   }
   function more(box, R) {
-    const log = box.querySelector('.tl-log');
+    const log = box.querySelector('.tlg-log');
     const end = Math.min(R.list.length, R.shown + PAGE);
     let html = '';
     for (let j = R.shown; j < end; j++) {
@@ -752,10 +752,10 @@ lychee.plugin('trpg-log', api => {
     }
     log.insertAdjacentHTML('beforeend', html);
     R.shown = end;
-    const m = box.querySelector('.tl-more');
+    const m = box.querySelector('.tlg-more');
     if (R.io) R.io.disconnect();
     if (R.shown < R.list.length) {
-      m.innerHTML = `<button type="button" class="btn tl-morebtn">더 보기 (${nf(R.list.length - R.shown)}개 남음)</button>`;
+      m.innerHTML = `<button type="button" class="btn tlg-morebtn">더 보기 (${nf(R.list.length - R.shown)}개 남음)</button>`;
       m.querySelector('button').addEventListener('click', () => more(box, R));
       if ('IntersectionObserver' in window) {
         R.io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && box.isConnected) more(box, R); }, { rootMargin: '900px 0px' });
@@ -787,32 +787,32 @@ lychee.plugin('trpg-log', api => {
   function lineHTML(line, x, q) {
     if (isDiceLine(line)) {
       const d = splitDice(line);
-      return `<span class="tl-dline"><span class="tl-dhead">${inline(d.head, q)}</span> ＞ <b class="tl-dres tl-o-${d.o || 'none'}">${hl(d.last, q)}</b></span>`;
+      return `<span class="tlg-dline"><span class="tlg-dhead">${inline(d.head, q)}</span> ＞ <b class="tlg-dres tlg-o-${d.o || 'none'}">${hl(d.last, q)}</b></span>`;
     }
     return line.split(IR_RE).map((part, k) => {
       if (k % 2 === 0) return inline(part, q);
       const r = x.ir && x.ir[+part];
-      return r ? `<span class="tl-ir" title="${esc(r.f || '')}">${esc(r.v)}</span>` : '';
+      return r ? `<span class="tlg-ir" title="${esc(r.f || '')}">${esc(r.v)}</span>` : '';
     }).join('');
   }
   function textHTML(x, q) {
     let h = x.x ? x.x.split('\n').map(l => lineHTML(l, x, q)).join('<br>') : '';
     if (x.rf) { // Roll20 굴림: 식 (눈) = 합
-      h += `<span class="tl-r20"><span class="tl-dhead">${hl(x.rf || '', q)}</span>${x.rd ? ` <small>(${esc(x.rd)})</small>` : ''} = <b class="tl-dres tl-o-none">${hl(x.rv || '', q)}</b></span>`;
+      h += `<span class="tlg-r20"><span class="tlg-dhead">${hl(x.rf || '', q)}</span>${x.rd ? ` <small>(${esc(x.rd)})</small>` : ''} = <b class="tlg-dres tlg-o-none">${hl(x.rv || '', q)}</b></span>`;
     } else if (x.rv) {
       const d = x.rv.indexOf('＞') >= 0 ? splitDice(x.rv) : { head: '', last: x.rv };
-      h += `<span class="tl-dline">${d.head ? `<span class="tl-dhead">${hl(d.head, q)}</span> ＞ ` : ''}<b class="tl-dres tl-o-${esc(x.ro || outcomeOf(d.last) || 'none')}">${hl(d.last, q)}</b></span>`;
+      h += `<span class="tlg-dline">${d.head ? `<span class="tlg-dhead">${hl(d.head, q)}</span> ＞ ` : ''}<b class="tlg-dres tlg-o-${esc(x.ro || outcomeOf(d.last) || 'none')}">${hl(d.last, q)}</b></span>`;
     }
-    if (x.im) h += `<span class="tl-ims">${x.im.filter(imgOk).map(u => `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">`).join('')}</span>`;
+    if (x.im) h += `<span class="tlg-ims">${x.im.filter(imgOk).map(u => `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">`).join('')}</span>`;
     return h;
   }
   /** 그림이 없거나 못 불러올 때: 이름 첫 글자(괄호 같은 기호는 건너뜀) */
-  const letterAv = sp => `<span class="tl-av" style="--tl-c:${esc(safeColor(sp.c) || hashColor(sp.n))}" aria-hidden="true">${esc(Array.from(sp.n).find(ch => /[\p{L}\p{N}]/u.test(ch)) || '?')}</span>`;
+  const letterAv = sp => `<span class="tlg-av" style="--tlg-c:${esc(safeColor(sp.c) || hashColor(sp.n))}" aria-hidden="true">${esc(Array.from(sp.n).find(ch => /[\p{L}\p{N}]/u.test(ch)) || '?')}</span>`;
   function avatarHTML(R, s) {
     const sp = s >= 0 ? R.body.sp[s] : null;
-    if (!sp) return '<span class="tl-av tl-av-none" aria-hidden="true"></span>';
+    if (!sp) return '<span class="tlg-av tlg-av-none" aria-hidden="true"></span>';
     const u = sp.a >= 0 ? R.body.av[sp.a] : '';
-    if (imgOk(u)) return `<img class="tl-av" src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-s="${s}">`;
+    if (imgOk(u)) return `<img class="tlg-av" src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-s="${s}">`;
     return letterAv(sp);
   }
   function msgHTML(R, x, prev) {
@@ -820,42 +820,42 @@ lychee.plugin('trpg-log', api => {
     const sp = x.s >= 0 ? b.sp[x.s] : null;
     let pre = '';
     const newDay = x.ts && (!prev || !prev.ts || dayOf(prev.ts) !== dayOf(x.ts));
-    if (newDay) pre = `<div class="tl-day"><span>${esc(dayLong(x.ts))}</span></div>`;
+    if (newDay) pre = `<div class="tlg-day"><span>${esc(dayLong(x.ts))}</span></div>`;
     const sub = b.tabs.length > 1 && x.t > 0;
     // 탭 표시: 첫 탭(보통 메인)이 아닌 대사에만
-    const tabTag = b.tabs.length > 1 && x.t > 0 ? `<span class="tl-tab">${esc(b.tabs[x.t] || '')}</span>` : '';
+    const tabTag = b.tabs.length > 1 && x.t > 0 ? `<span class="tlg-tab">${esc(b.tabs[x.t] || '')}</span>` : '';
     if (x.k === 'e') {
-      return pre + `<div class="tl-m tl-e${sub ? ' tl-sub' : ''}">${tabTag}${sp ? `<b style="color:${esc(safeColor(sp.c) || 'inherit')}">${hl(sp.n, q)}</b> ` : ''}${textHTML(x, q)}</div>`;
+      return pre + `<div class="tlg-m tlg-e${sub ? ' tlg-sub' : ''}">${tabTag}${sp ? `<b style="color:${esc(safeColor(sp.c) || 'inherit')}">${hl(sp.n, q)}</b> ` : ''}${textHTML(x, q)}</div>`;
     }
     if (x.k === 'n' || (isSys(sp) && x.k !== 'w')) {
-      return pre + `<div class="tl-m tl-n${sub ? ' tl-sub' : ''}">${tabTag}${textHTML(x, q)}</div>`;
+      return pre + `<div class="tlg-m tlg-n${sub ? ' tlg-sub' : ''}">${tabTag}${textHTML(x, q)}</div>`;
     }
     const cont = !newDay && prev && prev.s === x.s && prev.t === x.t && prev.k !== 'n' && prev.k !== 'e' && (prev.k === 'w') === (x.k === 'w') &&
       !(x.ts && prev.ts && x.ts - prev.ts > 600e3);
     const color = sp ? safeColor(sp.c) : '';
-    const cls = ['tl-m', 'tl-s'];
-    if (cont) cls.push('tl-cont');
-    if (sub) cls.push('tl-sub');
-    if (x.k === 'w') cls.push('tl-w');
-    if (x.k === 'r' || x.rv || x.rf) cls.push('tl-roll');
-    return pre + `<div class="${cls.join(' ')}"${color ? ` style="--tl-c:${esc(color)}"` : ''}>
-      ${cont ? '<span class="tl-av-gap"></span>' : avatarHTML(R, x.s)}
-      <div class="tl-mb">${cont ? '' : `<p class="tl-who"><b class="tl-name">${sp ? hl(sp.n, q) : ''}</b>${x.k === 'w' ? '<span class="tl-wtag">귓속말</span>' : ''}${tabTag}${x.ts ? `<time>${esc(hm(x.ts))}</time>` : ''}</p>`}
-        <div class="tl-text">${textHTML(x, q)}</div></div>
+    const cls = ['tlg-m', 'tlg-s'];
+    if (cont) cls.push('tlg-cont');
+    if (sub) cls.push('tlg-sub');
+    if (x.k === 'w') cls.push('tlg-w');
+    if (x.k === 'r' || x.rv || x.rf) cls.push('tlg-roll');
+    return pre + `<div class="${cls.join(' ')}"${color ? ` style="--tlg-c:${esc(color)}"` : ''}>
+      ${cont ? '<span class="tlg-av-gap"></span>' : avatarHTML(R, x.s)}
+      <div class="tlg-mb">${cont ? '' : `<p class="tlg-who"><b class="tlg-name">${sp ? hl(sp.n, q) : ''}</b>${x.k === 'w' ? '<span class="tlg-wtag">귓속말</span>' : ''}${tabTag}${x.ts ? `<time>${esc(hm(x.ts))}</time>` : ''}</p>`}
+        <div class="tlg-text">${textHTML(x, q)}</div></div>
     </div>`;
   }
 
   // ───── 정보 수정·텍스트로 받기·삭제 ─────
   function openEdit(R, box) {
     const m = R.meta;
-    api.openModal(api.modalHead('기록 정보 수정') + `<form class="stack modal-body tl-edit" novalidate>
+    api.openModal(api.modalHead('기록 정보 수정') + `<form class="stack modal-body tlg-edit" novalidate>
         <label>제목 <input name="title" maxlength="100" value="${esc(m.title)}" required></label>
         <label>구분 <select name="au">${auOptions(m.au || 0, false)}</select></label>
         <label>메모 <textarea name="memo" maxlength="1000" rows="3">${esc(m.memo || '')}</textarea></label>
         <p class="form-err" role="alert"></p>
         <div class="row"><button type="submit" class="btn btn-primary">저장</button><button type="button" class="btn" data-act="close">취소</button></div>
       </form>`, card => {
-      const f = card.querySelector('.tl-edit');
+      const f = card.querySelector('.tlg-edit');
       f.addEventListener('submit', async e => {
         e.preventDefault();
         const b = f.querySelector('[type=submit]');
@@ -872,7 +872,7 @@ lychee.plugin('trpg-log', api => {
     });
   }
   function redrawHead(box, R) {
-    const h = box.querySelector('.tl-rhead-box');
+    const h = box.querySelector('.tlg-rhead-box');
     if (h) h.innerHTML = headHTML(R);
     api.setTitle(R.meta.title);
   }
@@ -910,7 +910,7 @@ lychee.plugin('trpg-log', api => {
 
   return {
     pages: {
-      list: { title: 'TRPG 기록', render: renderList, refresh: async (box, params) => { if (box.querySelector('.tl-page')) { const r = await api.call('list'); st.list = r.items || []; drawList(box, r.max); } else await renderList(box, params); } },
+      list: { title: 'TRPG 기록', render: renderList, refresh: async (box, params) => { if (box.querySelector('.tlg-page')) { const r = await api.call('list'); st.list = r.items || []; drawList(box, r.max); } else await renderList(box, params); } },
       read: {
         title: 'TRPG 기록',
         render: renderRead,

@@ -28,7 +28,7 @@
 .gp-pop-note { margin: 8px 2px 0; font-size: 0.8rem; color: var(--muted); }
 
 /* 게임 화면 */
-.gp-page { display: grid; gap: 22px; padding: 4px 16px 32px; }
+.gp-page { display: grid; gap: 22px; padding: 12px 20px 32px; } /* 옆 여백은 리치의 다른 화면(20px)과 같게 */
 .gp-page h3 { margin: 0 0 10px; font-size: 1rem; }
 .gp-page h3 small { margin-left: 4px; color: var(--muted); font-weight: 500; }
 .gp-cover { padding: 20px 20px 16px; border: 1px solid var(--rule); border-radius: calc(16px * var(--round, 1)); background: var(--surface); }
