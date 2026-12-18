@@ -30,7 +30,7 @@
 .tl-members .check span { display: inline-flex; align-items: center; gap: 6px; }
 
 @media (max-width: 720px) {
-  .tl-page { padding: 12px 14px 28px; }
+  .tl-page { padding: 12px 20px 28px; } /* 옆 여백은 리치의 다른 화면(20px)과 같게 */
   .tl-add { margin-left: 0; }
   .tl-date-row { grid-template-columns: 1fr 1fr; }
   .tl-date-row label:first-child { grid-column: 1 / -1; }

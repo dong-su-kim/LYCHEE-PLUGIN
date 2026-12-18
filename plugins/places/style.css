@@ -113,6 +113,6 @@ html[data-scheme="dark"] .pm-map {
 .pm-cand small { display: block; font-size: 0.78rem; color: var(--muted); overflow-wrap: anywhere; }
 
 @media (max-width: 640px) {
-  .pm-page { padding: 12px 12px 28px; }
+  .pm-page { padding: 12px 20px 28px; } /* 옆 여백은 리치의 다른 화면(20px)과 같게 */
   .pm-map { height: 48vh; }
 }
