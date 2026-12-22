@@ -86,7 +86,7 @@ lychee.plugin('dday', api => {
         <button type="button" class="btn btn-primary dd-add">디데이 추가</button>
       </div>
       <div class="dd-items dd-v-${esc(st.view)}">${st.items.length ? st.items.map(itemHTML).join('')
-        : api.emptyHTML('아직 디데이가 없습니다.', '[디데이 추가]로 기념일이나 사건의 날짜를 등록하세요.')}</div>
+        : api.emptyHTML('아직 디데이가 없습니다.', '[디데이 추가]로 날짜를 등록할 수 있습니다.')}</div>
     </div>`;
     box.querySelector('.dd-au select').addEventListener('change', e => api.go('list', { au: Number(e.target.value) }, { replace: true }));
     box.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
@@ -129,10 +129,10 @@ lychee.plugin('dday', api => {
     if (!d.date) d.date = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
     api.openModal(api.modalHead(it ? '디데이 수정' : '디데이 추가') + `<form class="stack dd-form" novalidate>
       <div class="dd-preview"></div>
-      <label>이름 <input name="title" maxlength="40" value="${esc(d.title)}" placeholder="예: 처음 만난 날"></label>
+      <label>이름 <input name="title" maxlength="40" value="${esc(d.title)}" placeholder="40자까지"></label>
       <label>날짜 <input name="date" type="date" value="${esc(d.date)}" min="0001-01-01" max="9999-12-31"></label>
-      <label class="check"><input type="checkbox" name="repeat"${d.repeat ? ' checked' : ''}><span>매년 반복 <small>생일·기념일처럼 해마다 다음 날짜까지 남은 날을 셉니다</small></span></label>
-      <label class="check"><input type="checkbox" name="fromOne"${d.fromOne ? ' checked' : ''}><span>당일을 1일째로 세기 <small>지난 날을 셀 때 그날을 D+1로 셉니다(사귄 지 n일)</small></span></label>
+      <label class="check"><input type="checkbox" name="repeat"${d.repeat ? ' checked' : ''}><span>매년 반복 <small>해마다 다음 날짜까지 남은 날을 셉니다</small></span></label>
+      <label class="check"><input type="checkbox" name="fromOne"${d.fromOne ? ' checked' : ''}><span>당일을 1일째로 세기 <small>지난 날을 셀 때 그날을 D+1로 셉니다</small></span></label>
       <label>한 줄 메모 <small>선택</small><input name="note" maxlength="60" value="${esc(d.note || '')}"></label>
       <fieldset class="fs"><legend>카드 꾸미기</legend>
         <div class="row dd-colors">

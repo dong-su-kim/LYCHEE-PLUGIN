@@ -460,7 +460,7 @@ lychee.plugin('og-preview', api => {
           <div class="oxs-fonts">${Object.keys(FONTS).map(k => `<button type="button" class="oxs-font" data-font="${k}" aria-pressed="${ed.font === k}" style="font-family:var(--font-${k})"><b>가나다 Aa</b><small>${FONTS[k]}</small></button>`).join('')}</div>
           <p class="oxs-sub">크기</p>
           <label class="oxs-size"><span aria-hidden="true">가</span><input type="range" min="1" max="5" step="1" value="${ed.size}" data-x="size" aria-label="글자 크기"><span aria-hidden="true" class="big">가</span></label>
-          ${ed.cut ? '<p class="oxs-warn">글이 길어 끝이 잘렸습니다. 문장을 줄이거나 글자를 작게, 비율을 세로로 바꿔 보세요.</p>' : ''}
+          ${ed.cut ? '<p class="oxs-warn">글이 길어 끝이 잘렸습니다. 문장을 줄이거나 글자를 작게, 비율을 세로로 바꿔 주세요.</p>' : ''}
           <p class="oxs-sub">정렬</p>
           <div class="oxs-seg">${[['left', '왼쪽'], ['center', '가운데']].map(([k, l]) => `<button type="button" data-align="${k}" aria-pressed="${ed.align === k}">${l}</button>`).join('')}</div>`;
       }

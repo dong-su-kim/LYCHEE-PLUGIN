@@ -128,7 +128,7 @@ lychee.plugin('char-profile', api => {
         <input name="v" maxlength="200" value="${esc(r.v)}" placeholder="내용" aria-label="내용">
         <button type="button" class="icon-btn" data-x="rm" aria-label="이 줄 삭제">✕</button></div>`;
     api.openModal(api.modalHead(t.kind === 'mine' ? '이 구분의 프로필' : t.data ? '페이지 수정' : '페이지 추가') + `<form class="stack cp-form" novalidate>
-      ${t.kind === 'page' ? `<label>페이지 이름 <small>예: NPC 이름, 장소</small><input name="title" maxlength="40" value="${esc(d.title || '')}"></label>` : ''}
+      ${t.kind === 'page' ? `<label>페이지 이름 <small>40자까지</small><input name="title" maxlength="40" value="${esc(d.title || '')}"></label>` : ''}
       <label>이미지 <small>업로드하거나 https:// 주소를 입력합니다</small><input name="image" value="${esc(d.image || '')}" placeholder="https://…" spellcheck="false"></label>
       <div class="row"><span class="btn file-btn">이미지 업로드<input type="file" accept="image/*" name="file"></span>
         <button type="button" class="link-btn" data-x="noimg">이미지 삭제</button></div>

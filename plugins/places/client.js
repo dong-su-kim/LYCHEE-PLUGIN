@@ -478,7 +478,7 @@ lychee.plugin('places', api => {
   // ── 찾기(OpenStreetMap) ──
   function openFind(g) {
     api.openModal(api.modalHead(`‘${g.place}’ 위치 찾기`) + `<form class="stack pm-find" novalidate>
-      <label>찾을 말 <small>장소 글자 그대로 찾지 못하면 도시·동네 이름으로 바꿔 보세요</small>
+      <label>찾을 말 <small>장소 글자 그대로 찾지 못하면 도시·동네 이름으로 다시 찾을 수 있습니다</small>
         <span class="pm-find-row"><input name="q" maxlength="100" value="${esc(g.place)}" autocomplete="off"><button type="submit" class="btn">찾기</button></span></label>
       <div class="pm-results" aria-live="polite"></div>
       <p class="hint-line">장소 찾기는 OpenStreetMap(Nominatim)에 찾을 말만 보냅니다. 글 내용은 보내지 않습니다.</p>

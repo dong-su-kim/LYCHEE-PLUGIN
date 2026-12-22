@@ -105,7 +105,7 @@ lychee.plugin('timeline', api => {
 
   function openEra(box) {
     api.openModal(api.modalHead('기본 수식어') + `<form class="stack" novalidate>
-      <label>연도 앞에 붙일 말 <small>예: 제국력, 성력, 서기. 비워 두면 숫자만 표시합니다. 사건마다 따로 정할 수도 있습니다</small>
+      <label>연도 앞에 붙일 말 <small>12자까지. 비워 두면 숫자만 표시합니다. 사건마다 따로 정할 수도 있습니다</small>
         <input name="era" maxlength="12" value="${esc(st.era)}"></label>
       <p class="form-err" role="alert"></p>
       <div class="row"><button type="submit" class="btn btn-primary">저장</button></div></form>`, m => {
