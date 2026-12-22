@@ -91,8 +91,8 @@ lychee.plugin('trpg-sheet', api => {
   async function openEditor(au, sheet, after) {
     let base = null;
     if (!sheet && au) { try { base = (await api.call('mine', 0)).sheet; } catch (e) { base = null; } }
-    const ph = '근력 60\n민첩 55\nHP 12/12\nSAN 50/99';
-    const palPh = '[CC<={근력}] 근력 판정\n[1d100<={민첩}] 회피\n[1d6+{피해보너스}] 주먹\n:HP-1';
+    const ph = '이름 값\n이름 값/최대';
+    const palPh = '[1d100<={이름}] 설명\n[CC<={이름}] 설명\n:이름-1';
     api.openModal(`${api.modalHead(`${au ? api.auName(au) : '기본 구분'} 시트`)}<form class="ts-form" novalidate>
       <label>스탯 <small>한 줄에 하나: 이름 값, 또는 이름 값/최대</small>
         <textarea name="items" rows="8" spellcheck="false" placeholder="${esc(ph)}">${esc(itemsText(sheet && sheet.items))}</textarea></label>

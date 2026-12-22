@@ -2,7 +2,7 @@
   "lychee": 1,
   "id": "trpg-log",
   "name": "TRPG 기록",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "리치",
   "description": "코코포리아(로그 출력 .html·.zip, JSON)와 Roll20(채팅 기록 페이지를 저장한 .html, 붙여넣기) 로그를 올려 사이트에서 읽습니다. 탭·화자·주사위로 거르기, 찾기, 판정 색 표시, 구분별 정리, 텍스트로 받기. 로그는 압축·암호화해 저장합니다.",
   "kind": "code",

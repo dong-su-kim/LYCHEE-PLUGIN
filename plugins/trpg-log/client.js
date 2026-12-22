@@ -416,7 +416,7 @@ lychee.plugin('trpg-log', api => {
         <button type="button" class="btn btn-primary tlg-add">기록 올리기</button>
       </div>
       <div class="tlg-items">${items.length ? items.map(itemHTML).join('') : st.list.length
-        ? api.emptyHTML('조건에 맞는 기록이 없습니다.', '구분이나 찾는 말을 바꿔 보세요.')
+        ? api.emptyHTML('조건에 맞는 기록이 없습니다.', '구분이나 찾는 말을 바꿔 다시 찾을 수 있습니다.')
         : api.emptyHTML('아직 올린 기록이 없습니다.', '[기록 올리기]로 코코포리아나 Roll20에서 내려받은 로그를 올리면 여기서 읽을 수 있습니다.')}</div>
       ${st.list.length >= (max || 300) ? `<p class="hint-line">기록은 ${nf(max || 300)}개까지 올릴 수 있습니다.</p>` : ''}
     </div>`;

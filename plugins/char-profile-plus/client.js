@@ -127,12 +127,12 @@ lychee.plugin('char-profile-plus', api => {
 
   // ── 고치기 칸 ──
   const secHTML = (c, i) => `<div class="cpp-sec-row" data-i="${i}">
-      <div class="cpp-sec-top"><input name="t" maxlength="20" value="${esc(c.t)}" placeholder="제목 (예: 성격, 과거사)" aria-label="글 칸 제목">
+      <div class="cpp-sec-top"><input name="t" maxlength="20" value="${esc(c.t)}" placeholder="제목" aria-label="글 칸 제목">
         <button type="button" class="icon-btn" data-x="up" aria-label="위로">↑</button><button type="button" class="icon-btn" data-x="down" aria-label="아래로">↓</button>
         <button type="button" class="icon-btn" data-x="rm" aria-label="이 글 칸 삭제">✕</button></div>
       <textarea class="field" name="b" rows="4" maxlength="3000" aria-label="글 칸 내용">${esc(c.b)}</textarea></div>`;
   const statHTML = it => `<div class="cpp-stat-row">
-      <input name="k" maxlength="10" value="${esc(it.k)}" placeholder="이름 (예: 힘)" aria-label="스테이터스 이름">
+      <input name="k" maxlength="10" value="${esc(it.k)}" placeholder="이름" aria-label="스테이터스 이름">
       <input name="v" type="number" inputmode="decimal" min="0" step="any" value="${it.v === '' || it.v == null ? '' : esc(String(it.v))}" placeholder="값" aria-label="스테이터스 값">
       <button type="button" class="icon-btn" data-x="rm" aria-label="이 항목 삭제">✕</button></div>`;
   async function renderEdit(box, ctx) {
