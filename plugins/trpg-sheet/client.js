@@ -124,21 +124,14 @@ lychee.plugin('trpg-sheet', api => {
           try { await api.call('remove', au); mineCache.delete(au); api.closeModal(); api.toast('시트를 삭제했습니다.'); if (after) after(); } catch (ex) { api.toast(api.errMsg(ex)); }
         }
       });
-      form.addEventListener('submit', async e => {
-        e.preventDefault();
-        const err = form.querySelector('.ts-err');
+      api.onSubmit(form, async () => {
         const r = parseItems(f.items.value);
-        if (r.errs.length) { err.textContent = r.errs[0]; return; }
-        const btn = form.querySelector('[type=submit]');
-        btn.disabled = true;
-        err.textContent = '';
-        try {
-          const s = await api.call('save', au, { items: r.items, palette: f.palette.value });
-          mineCache.set(au, { sheet: s, from: au, at: Date.now() });
-          api.closeModal();
-          api.toast('시트를 저장했습니다.');
-          if (after) after();
-        } catch (ex) { err.textContent = api.errMsg(ex); btn.disabled = false; }
+        if (r.errs.length) throw api.formError(r.errs[0]);
+        const s = await api.call('save', au, { items: r.items, palette: f.palette.value });
+        mineCache.set(au, { sheet: s, from: au, at: Date.now() });
+        api.closeModal();
+        api.toast('시트를 저장했습니다.');
+        if (after) after();
       });
     });
   }

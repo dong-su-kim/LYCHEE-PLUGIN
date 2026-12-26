@@ -201,6 +201,7 @@ https://raw.githubusercontent.com/dong-su-kim/LYCHEE-PLUGIN/main/index.json
 - 설정형은 그 칸의 [업데이트]를 누릅니다.
 - 코드형은 사용자 저장소의 Actions → [플러그인 모두 업데이트]를 실행합니다. 설치한 코드형 플러그인을 모두 받은 곳(`plugins/<id>/source.json`)에서 다시 받습니다. 카탈로그로 설치한 플러그인은 이때도 카탈로그의 해시와 맞춰 봅니다. 하나만 바꾸려면 [플러그인 설치]에 그 id를 다시 넣습니다.
 - 플러그인 새 판이 리치 본체의 새 기능을 쓰는 경우가 있으니, 리치의 [업데이트 받기]를 먼저 실행합니다.
+- 형식 2 플러그인(`plugin.json`의 `"lychee": 2`)은 2026년 12월 27일 이후의 리치에만 설치됩니다. 예전 리치에서는 '이 리치가 지원하지 않는 플러그인 형식입니다'라고 나오고, 이미 설치한 플러그인은 원래 판 그대로 남습니다. [업데이트 받기]를 실행한 뒤 다시 설치하거나 업데이트합니다.
 
 ## 3. 공통 형식(`plugin.json`)
 
@@ -221,7 +222,7 @@ https://raw.githubusercontent.com/dong-su-kim/LYCHEE-PLUGIN/main/index.json
 
 | 항목 | 내용 | 규칙 |
 | --- | --- | --- |
-| `lychee` | 플러그인 형식 번호 | 지금은 `1` |
+| `lychee` | 플러그인 형식 번호 | `1` 또는 `2`. 형식 2의 함수(5.2, 5.3의 '형식 2' 표)를 쓰면 `2`, 아니면 `1`. 설정형은 `1` |
 | `id` | 플러그인을 구별하는 이름 | 영문 소문자, 숫자, `-`로 3~40자. 처음과 끝은 `-`가 아님 |
 | `name` | 화면에 보이는 이름 | 40자까지, 필수 |
 | `version` | 판 | 20자까지 |
@@ -373,6 +374,18 @@ export default {
 - 한 사용자가 1분에 300번까지 부를 수 있습니다.
 - 플러그인 하나가 오류를 내도 다른 플러그인과 사이트는 계속 동작합니다.
 
+형식 2(`"lychee": 2`)부터 쓸 수 있는 공통 함수입니다. 플러그인마다 베껴 쓰던 것을 리치 본체로 옮긴 것이므로, 새로 만들지 말고 이것을 씁니다.
+
+| 이름 | 내용 |
+| --- | --- |
+| `ctx.auArg(구분)` | 화면에서 받은 구분 번호를 확인해 숫자로 돌려줍니다(Promise). 없는 구분이면 '없는 구분입니다.' 오류 |
+| `ctx.newId()` | 새 자료의 번호(영문 소문자·숫자 11자쯤). 만든 순서대로 정렬됩니다 |
+| `ctx.line(값, 글자 수)` | 한 줄 글자로 다듬기: 줄바꿈·제어 문자를 빈칸으로 바꾸고 앞뒤 빈칸을 뺀 뒤 글자 수까지 자릅니다 |
+| `ctx.text(값, 글자 수)` | 여러 줄 글자로 다듬기: 제어 문자를 빼고, 빈 줄은 두 줄까지만 이어지게 합니다 |
+| `ctx.imageUrl(값, 이름)` | 이미지 주소 확인. 비었으면 `''`, 틀리면 '<이름> 주소는 https://로 시작하고 …' 오류. CSS의 `url()`에 넣어도 되는 주소만 받습니다 |
+
+`ctx.kv.getMany`는 이름을 몇 개든 받습니다. 예전 리치에서는 100개가 넘으면 오류가 나므로 형식 1 플러그인은 90개씩 나눠 부릅니다.
+
 ### 5.3 화면 코드(`client.js`)
 
 ```js
@@ -488,6 +501,17 @@ lychee.plugin('dday', api => ({
 | `api.postAction(이름, 글 번호, 선택)` | 글에 하는 일: `reply`(타래 화면이면 입력칸이 그 글에 답글, 아니면 답글 창. `{ text }`를 주면 입력칸의 커서 자리에 그 글을 넣음, 500자까지), `thread`(타래 열기), `edit`, `delete`, `share`, `jump`(타래 안의 그 글로 옮겨 가 강조) |
 | `api.threadCount(첫 글 번호)` | 그 타래에서 받아 둔 글 수(첫 글·지운 글 빼고) |
 | `api.extensions(칸 이름)`, `api.renderExtensions(칸 이름, 상자, ctx)` | 이 플러그인 화면에 다른 플러그인이 더하는 칸(5.6) |
+
+형식 2(`"lychee": 2`)부터 쓸 수 있는 공통 함수입니다.
+
+| 이름 | 내용 |
+| --- | --- |
+| `api.pickAu(params)` | 볼 구분 번호: `params.au`, 없으면 이 기기에서 마지막에 본 구분. 없는 구분이면 0. 고른 구분은 `api.local`의 `au`에 기억합니다 |
+| `api.auOptions(고른 값, 모두)` | 구분 고르는 `<select>`에 넣을 `<option>`들. `모두`가 참이면 맨 앞에 '모든 구분'(값 `all`) |
+| `api.onSubmit(폼, 하는 일)` | 폼 저장. 보내는 동안 저장 단추를 막고, `하는 일(폼 칸들)`이 던진 오류를 폼 안의 `<p class="form-err" role="alert">`에 보입니다 |
+| `api.formError(글, 칸)` | `onSubmit` 안에서 던질 입력 오류. 칸을 주면 그 칸으로 옮겨 갑니다. 예: `throw api.formError('제목을 입력해 주세요.', 칸.title)` |
+| `api.onUpload(파일 칸, { max, kind }, 끝나면)` | 이미지 업로드 단추(`<span class="btn file-btn">이미지 업로드<input type="file"></span>`). 고르면 올리고 `끝나면(주소)`를 부릅니다. 올리는 동안 단추 글자가 '업로드 중…'으로 바뀝니다 |
+| `api.postId(글자)` | 글 주소나 번호를 글 번호로. 비었으면 0, 알 수 없으면 -1 |
 
 - 화면·탭 안의 단추는 `render`에서 `addEventListener`로 직접 연결합니다(`data-plugin-act`는 글 아래 칸용).
 - 화면에서 받은 구분 번호·멤버 번호는 서버에서 `ctx.auOk`, `ctx.isMember`로 다시 확인합니다.
@@ -855,6 +879,7 @@ Claude, ChatGPT 같은 AI에게 플러그인을 맡길 때 대화 맨 처음에 
 - 바깥 주소 접속은 permissions에 network, 앱 알림은 notify를 적을 때만. 하는 일만큼만 권한을 적는다.
 
 [저장]
+- 공통 함수(ctx.auArg·newId·line·text·imageUrl, api.pickAu·auOptions·onSubmit·formError·onUpload·postId)가 있는 일은 새로 만들지 않고 그것을 쓴다. 쓰면 plugin.json의 lychee를 2로 적는다.
 - 자료는 ctx.kv(이름: 영문·숫자·._:- 100자, 값: JSON 32KB, list는 1000개까지). 여러 개는 getMany로 한 번에.
 - 자료를 바꾸면 ctx.touch()(화면 다시 그리기)나 ctx.touchPost(글 번호)(그 글을 다시 보냄)를 부른다.
 - 2026년 12월 이후 기능(ctx.persona 등)은 typeof로 확인하고 쓰고, 없으면 업데이트를 안내한다. ctx.persona는 Promise다.

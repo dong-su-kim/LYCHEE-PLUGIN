@@ -14,7 +14,6 @@ const HEX_RE = /^#[0-9a-f]{6}$/i;
 const B64_RE = /^[A-Za-z0-9+/]*={0,2}$/;
 const DAY = 86400000;
 
-const line = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max);
 const text = (v, max) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, ' ').trim().slice(0, max);
 const int = (v, lo, hi) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : lo; };
 const metaKey = id => 'm:' + id;
@@ -26,36 +25,31 @@ function idArg(id) {
 }
 
 /** 화면이 보낸 기록 정보를 다듬습니다(글자 수·형식). 구분은 따로 확인 */
-export function cleanMeta(x) {
+export function cleanMeta(ctx, x) {
   x = x && typeof x === 'object' ? x : {};
-  const title = line(x.title, 100);
+  const title = ctx.line(x.title, 100);
   if (!title) throw new Error('기록 제목을 입력해 주세요.');
   const source = SOURCES.includes(x.source) ? x.source : '';
   if (!source) throw new Error('코코포리아나 Roll20 기록만 올릴 수 있습니다.');
   const tabs = (Array.isArray(x.tabs) ? x.tabs : []).slice(0, 30)
-    .map(t => Array.isArray(t) ? [line(t[0], 40), int(t[1], 0, 1e7)] : null).filter(Boolean);
+    .map(t => Array.isArray(t) ? [ctx.line(t[0], 40), int(t[1], 0, 1e7)] : null).filter(Boolean);
   const speakers = (Array.isArray(x.speakers) ? x.speakers : []).slice(0, 30)
-    .map(s => Array.isArray(s) ? [line(s[0], 60), HEX_RE.test(String(s[1] || '')) ? String(s[1]).toLowerCase() : '', int(s[2], 0, 1e7)] : null)
+    .map(s => Array.isArray(s) ? [ctx.line(s[0], 60), HEX_RE.test(String(s[1] || '')) ? String(s[1]).toLowerCase() : '', int(s[2], 0, 1e7)] : null)
     .filter(s => s && s[0]);
   const from = int(x.from, 0, 4102444800000), to = int(x.to, 0, 4102444800000);
   return {
-    title, memo: text(x.memo, 1000), source, file: line(x.file, 120),
+    title, memo: text(x.memo, 1000), source, file: ctx.line(x.file, 120),
     n: int(x.n, 0, 1e7), rolls: int(x.rolls, 0, 1e7), tabs, speakers,
     from, to: Math.max(from, to),
     parts: int(x.parts, 1, MAX_PARTS), size: int(x.size, 0, MAX_PARTS * PART_LEN), z: x.z ? 1 : 0,
   };
 }
 /** 정보 수정에서 바꿀 수 있는 것 */
-export function cleanEdit(x) {
+export function cleanEdit(ctx, x) {
   x = x && typeof x === 'object' ? x : {};
-  const title = line(x.title, 100);
+  const title = ctx.line(x.title, 100);
   if (!title) throw new Error('기록 제목을 입력해 주세요.');
   return { title, memo: text(x.memo, 1000) };
-}
-async function auArg(ctx, au) {
-  au = Number(au);
-  if (!Number.isInteger(au) || !(await ctx.auOk(au))) throw new Error('없는 구분입니다.');
-  return au;
 }
 async function liveMeta(ctx, id) {
   const m = await ctx.kv.get(metaKey(id));
@@ -81,11 +75,11 @@ export default {
     },
     /** 올리기 시작: 정보를 먼저 두고(목록에는 아직 안 보임) 번호를 돌려줍니다 */
     async start(ctx, meta, au) {
-      const clean = cleanMeta(meta);
-      au = await auArg(ctx, au);
+      const clean = cleanMeta(ctx, meta);
+      au = await ctx.auArg(au);
       const keys = await ctx.kv.list('m:');
       if (keys.length >= MAX_LOGS) throw new Error(`기록은 ${MAX_LOGS}개까지 올릴 수 있습니다. 다른 기록을 지운 뒤 다시 시도해 주세요.`);
-      const id = ctx.now().toString(36) + ctx.randInt(46656).toString(36).padStart(3, '0');
+      const id = ctx.newId();
       await ctx.kv.put(metaKey(id), Object.assign({ id, au, by: ctx.me.id, at: ctx.now(), state: 'up' }, clean));
       return { id, put: PUT_MAX, len: PART_LEN };
     },
@@ -135,7 +129,7 @@ export default {
     async edit(ctx, id, form, au) {
       id = idArg(id);
       const m = await liveMeta(ctx, id);
-      Object.assign(m, cleanEdit(form), { au: await auArg(ctx, au), editedBy: ctx.me.id, editedAt: ctx.now() });
+      Object.assign(m, cleanEdit(ctx, form), { au: await ctx.auArg(au), editedBy: ctx.me.id, editedAt: ctx.now() });
       await ctx.kv.put(metaKey(id), m);
       await ctx.touch();
       return m;

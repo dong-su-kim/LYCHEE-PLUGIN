@@ -66,21 +66,15 @@ lychee.plugin('dday', api => {
   };
 
   async function load(box, params) {
-    const aus = api.aus();
-    let au = params.au != null ? params.au : Number(api.local.get('au')) || 0;
-    if (au && !aus.some(a => a.id === au)) au = 0;
-    st.au = au;
-    api.local.set('au', au);
-    const r = await api.call('list', au);
+    st.au = api.pickAu(params);
+    const r = await api.call('list', st.au);
     st.items = r.items || [];
-    draw(box, aus);
+    draw(box);
   }
-  function draw(box, aus) {
-    aus = aus || api.aus();
+  function draw(box) {
     box.innerHTML = `<div class="dd-page">
       <div class="dd-head">
-        <label class="dd-au">구분 <select>${[{ id: 0, name: api.auName(0) }].concat(aus).map(a =>
-          `<option value="${a.id}"${a.id === st.au ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
+        <label class="dd-au">구분 <select>${api.auOptions(st.au)}</select></label>
         <div class="seg seg-sm dd-views" role="group" aria-label="보기 방식">${VIEWS.map(([k, label]) =>
           `<button type="button" data-view="${k}" aria-pressed="${st.view === k}">${label}</button>`).join('')}</div>
         <button type="button" class="btn btn-primary dd-add">디데이 추가</button>
@@ -92,7 +86,7 @@ lychee.plugin('dday', api => {
     box.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
       st.view = b.dataset.view;
       api.local.set('view', st.view);
-      draw(box, aus);
+      draw(box);
     }));
     box.querySelector('.dd-add').addEventListener('click', () => openEdit(box, null));
     box.querySelectorAll('[data-dd]').forEach(el => {
@@ -167,27 +161,12 @@ lychee.plugin('dday', api => {
       f.addEventListener('change', preview);
       preview();
       f.querySelector('[data-x="noimg"]').addEventListener('click', () => { f.elements.image.value = ''; preview(); });
-      f.elements.file.addEventListener('change', async e => {
-        const file = e.target.files && e.target.files[0];
-        e.target.value = '';
-        if (!file) return;
-        const holder = f.querySelector('.file-btn');
-        holder.firstChild.textContent = '업로드 중…';
-        try { f.elements.image.value = await api.uploadImage(file, { kind: 'background', max: 1600 }); preview(); } catch (ex) { api.toast(api.errMsg(ex)); }
-        finally { holder.firstChild.textContent = '이미지 업로드'; }
-      });
-      f.addEventListener('submit', async e => {
-        e.preventDefault();
-        const err = f.querySelector('.form-err');
-        const btn = f.querySelector('[type=submit]');
-        err.textContent = '';
-        btn.disabled = true;
-        try {
-          await api.call('save', st.au, read());
-          api.closeModal();
-          api.toast(it ? '디데이를 수정했습니다.' : '디데이를 추가했습니다.');
-          await load(box, { au: st.au });
-        } catch (ex) { err.textContent = api.errMsg(ex); } finally { btn.disabled = false; }
+      api.onUpload(f.elements.file, { kind: 'background', max: 1600 }, url => { f.elements.image.value = url; preview(); });
+      api.onSubmit(f, async () => {
+        await api.call('save', st.au, read());
+        api.closeModal();
+        api.toast(it ? '디데이를 수정했습니다.' : '디데이를 추가했습니다.');
+        await load(box, { au: st.au });
       });
     });
   }

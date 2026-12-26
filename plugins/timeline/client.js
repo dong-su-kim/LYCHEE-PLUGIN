@@ -8,7 +8,6 @@ lychee.plugin('timeline', api => {
   const esc = api.esc;
   const st = { au: 0, era: '', entries: [], threads: [], filter: 'all', order: api.local.get('order') === 'desc' ? 'desc' : 'asc' };
   const PIN = '<svg class="tl-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
-  const canEditThreads = () => typeof api.setPostEvent === 'function';
   /** 리치가 알려 준 타래 사건을 연표의 사건 모양으로 */
   const threadEntry = t => ({
     id: 'p' + t.postId, thread: true, postId: t.postId, era: t.era || '', year: t.year, month: t.month || 0, day: t.day || 0,
@@ -45,7 +44,7 @@ lychee.plugin('timeline', api => {
         ${e.content ? `<div class="tl-text">${api.renderText(e.content)}</div>` : ''}
         <div class="tl-foot"><span class="tl-who">${whoHTML(e)}</span>
           ${e.postId ? `<button type="button" class="link-btn" data-open="${Number(e.postId)}">${e.thread ? '타래 보기' : '글 보기'}</button>` : ''}
-          ${!e.thread || canEditThreads() ? `<button type="button" class="link-btn" data-edit="${esc(e.id)}">수정</button>` : ''}</div>
+          <button type="button" class="link-btn" data-edit="${esc(e.id)}">수정</button></div>
       </div>
     </article>`;
   function bodyHTML() {
@@ -65,19 +64,16 @@ lychee.plugin('timeline', api => {
   }
 
   async function load(box, params) {
-    const aus = api.aus();
-    let au = params.au != null ? params.au : Number(api.local.get('au')) || 0;
-    if (au && !aus.some(a => a.id === au)) au = 0;
+    const au = api.pickAu(params);
     if (au !== st.au) st.filter = 'all';
     st.au = au;
-    api.local.set('au', au);
     const r = await api.call('list', au);
     st.era = r.era || '';
     st.entries = r.entries || [];
     st.threads = r.threads || [];
     const focus = params.id && allEntries().find(e => e.id === String(params.id));
     if (focus) st.filter = 'all'; // 거르기에 가려지지 않게
-    draw(box, aus);
+    draw(box);
     if (focus) showEntry(box, focus.id);
   }
   /** 장소 보기의 지도에서 온 사건: 그 자리로 옮겨 잠깐 강조 */
@@ -88,13 +84,11 @@ lychee.plugin('timeline', api => {
     requestAnimationFrame(() => el.scrollIntoView({ block: 'center' }));
     setTimeout(() => el.classList.remove('is-focus'), 2400);
   }
-  function draw(box, aus) {
-    aus = aus || api.aus();
+  function draw(box) {
     const chip = (v, label) => `<button type="button" class="au-chip" data-filter="${esc(v)}" aria-pressed="${String(st.filter) === String(v)}">${label}</button>`;
     box.innerHTML = `<div class="tl-page">
       <div class="tl-head">
-        <label class="tl-au">구분 <select>${[{ id: 0, name: api.auName(0) }].concat(aus).map(a =>
-          `<option value="${a.id}"${a.id === st.au ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
+        <label class="tl-au">구분 <select>${api.auOptions(st.au)}</select></label>
         <span class="tl-era">기본 수식어 <b>${st.era ? esc(st.era) : '없음'}</b> <button type="button" class="link-btn" data-x="era">변경</button></span>
         <div class="seg seg-sm" role="group" aria-label="정렬">
           <button type="button" data-order="asc" aria-pressed="${st.order === 'asc'}">오래된 순</button>
@@ -106,15 +100,15 @@ lychee.plugin('timeline', api => {
       <div class="tl-list">${bodyHTML()}</div>
     </div>`;
     box.querySelector('.tl-au select').addEventListener('change', e => api.go('list', { au: Number(e.target.value) }, { replace: true }));
-    box.querySelectorAll('[data-order]').forEach(b => b.addEventListener('click', () => { st.order = b.dataset.order; api.local.set('order', st.order); draw(box, aus); }));
-    box.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => { st.filter = b.dataset.filter; draw(box, aus); }));
+    box.querySelectorAll('[data-order]').forEach(b => b.addEventListener('click', () => { st.order = b.dataset.order; api.local.set('order', st.order); draw(box); }));
+    box.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => { st.filter = b.dataset.filter; draw(box); }));
     box.querySelector('.tl-add').addEventListener('click', () => openEdit(box, null));
     box.querySelector('[data-x="era"]').addEventListener('click', () => openEra(box));
     box.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => {
       const e = allEntries().find(x => x.id === b.dataset.edit);
       if (e && e.thread) openThreadEdit(box, e); else openEdit(box, e);
     }));
-    box.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openPost(Number(b.dataset.open))));
+    box.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => api.openPost(Number(b.dataset.open))));
   }
 
   function openEra(box) {
@@ -123,26 +117,28 @@ lychee.plugin('timeline', api => {
         <input name="era" maxlength="12" value="${esc(st.era)}"></label>
       <p class="form-err" role="alert"></p>
       <div class="row"><button type="submit" class="btn btn-primary">저장</button></div></form>`, m => {
-      const f = m.querySelector('form');
-      f.addEventListener('submit', async e => {
-        e.preventDefault();
-        try { await api.call('saveEra', st.au, f.elements.era.value); api.closeModal(); await load(box, { au: st.au }); }
-        catch (ex) { f.querySelector('.form-err').textContent = api.errMsg(ex); }
-      });
+      api.onSubmit(m.querySelector('form'), async el => { await api.call('saveEra', st.au, el.era.value); api.closeModal(); await load(box, { au: st.au }); });
     });
   }
 
-  function openEdit(box, ev) {
-    const d = ev || { era: '', year: '', month: 0, day: 0, title: '', place: '', subtitle: '', content: '', members: [], postId: 0 };
-    const months = ['없음'].concat(Array.from({ length: 12 }, (_, i) => `${i + 1}월`));
-    const days = ['없음'].concat(Array.from({ length: 31 }, (_, i) => `${i + 1}일`));
-    api.openModal(api.modalHead(ev ? '사건 수정' : '사건 추가') + `<form class="stack tl-form" novalidate>
-      <div class="tl-date-row">
+  /** 수식어·연도·월·일 칸 */
+  const dateRowHTML = d => {
+    const opts = (n, unit, v) => Array.from({ length: n + 1 }, (_, i) => `<option value="${i}"${Number(v) === i ? ' selected' : ''}>${i ? i + unit : '없음'}</option>`).join('');
+    return `<div class="tl-date-row">
         <label>수식어 <small>비우면 ${st.era ? `‘${esc(st.era)}’` : '없음'}</small><input name="era" maxlength="12" value="${esc(d.era || '')}" placeholder="${esc(st.era)}"></label>
         <label>연도 <input name="year" type="number" inputmode="numeric" step="1" value="${esc(String(d.year))}" required></label>
-        <label>월 <select name="month">${months.map((m, i) => `<option value="${i}"${Number(d.month) === i ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
-        <label>일 <select name="day">${days.map((m, i) => `<option value="${i}"${Number(d.day) === i ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
-      </div>
+        <label>월 <select name="month">${opts(12, '월', d.month)}</select></label>
+        <label>일 <select name="day">${opts(31, '일', d.day)}</select></label>
+      </div>`;
+  };
+  function checkDate(el) {
+    if (el.year.value.trim() === '' || !Number.isInteger(Number(el.year.value))) throw api.formError('연도는 숫자로 입력해 주세요.', el.year);
+    if (Number(el.day.value) && !Number(el.month.value)) throw api.formError('일을 적으려면 월도 골라 주세요.', el.month);
+  }
+  function openEdit(box, ev) {
+    const d = ev || { era: '', year: '', month: 0, day: 0, title: '', place: '', subtitle: '', content: '', members: [], postId: 0 };
+    api.openModal(api.modalHead(ev ? '사건 수정' : '사건 추가') + `<form class="stack tl-form" novalidate>
+      ${dateRowHTML(d)}
       <label>제목 <input name="title" maxlength="60" value="${esc(d.title)}"></label>
       <label>장소 <small>선택. 비우면 관련 글이 있는 타래의 장소를 씁니다</small><input name="place" maxlength="40" value="${esc(d.place || '')}" placeholder="${esc(d.postPlace || '')}"></label>
       <label>소제목 <small>선택</small><input name="subtitle" maxlength="80" value="${esc(d.subtitle || '')}"></label>
@@ -160,42 +156,23 @@ lychee.plugin('timeline', api => {
         if (!(await api.confirm(`‘${ev.title}’ 사건을 삭제할까요?`, '삭제'))) return;
         try { await api.call('remove', st.au, ev.id); api.toast('사건을 삭제했습니다.'); await load(box, { au: st.au }); } catch (ex) { api.toast(api.errMsg(ex)); }
       });
-      f.addEventListener('submit', async e => {
-        e.preventDefault();
-        const el = f.elements;
-        const err = f.querySelector('.form-err');
-        const btn = f.querySelector('[type=submit]');
-        err.textContent = '';
-        if (!el.title.value.trim()) { err.textContent = '사건 제목을 입력해 주세요.'; el.title.focus(); return; }
-        if (el.year.value.trim() === '' || !Number.isInteger(Number(el.year.value))) { err.textContent = '연도는 숫자로 입력해 주세요.'; el.year.focus(); return; }
-        if (Number(el.day.value) && !Number(el.month.value)) { err.textContent = '일을 적으려면 월도 골라 주세요.'; el.month.focus(); return; }
-        const postId = postIdOf(el.post.value);
-        if (postId < 0) { err.textContent = '관련 글은 글 주소(#/post/번호가 든 주소)나 번호로 넣어 주세요.'; el.post.focus(); return; }
-        btn.disabled = true;
-        try {
-          await api.call('save', st.au, {
-            id: ev ? ev.id : '', era: el.era.value, year: Number(el.year.value), month: Number(el.month.value), day: Number(el.day.value), postId,
-            title: el.title.value, place: el.place.value, subtitle: el.subtitle.value, content: el.content.value,
-            members: Array.from(f.querySelectorAll('input[name=m]:checked')).map(x => Number(x.value)),
-          });
-          api.closeModal();
-          api.toast(ev ? '사건을 수정했습니다.' : '사건을 추가했습니다.');
-          await load(box, { au: st.au });
-        } catch (ex) { err.textContent = api.errMsg(ex); } finally { btn.disabled = false; }
+      api.onSubmit(f, async el => {
+        if (!el.title.value.trim()) throw api.formError('사건 제목을 입력해 주세요.', el.title);
+        checkDate(el);
+        const postId = api.postId(el.post.value);
+        if (postId < 0) throw api.formError('관련 글은 글 주소(#/post/번호가 든 주소)나 번호로 넣어 주세요.', el.post);
+        await api.call('save', st.au, {
+          id: ev ? ev.id : '', era: el.era.value, year: Number(el.year.value), month: Number(el.month.value), day: Number(el.day.value), postId,
+          title: el.title.value, place: el.place.value, subtitle: el.subtitle.value, content: el.content.value,
+          members: Array.from(f.querySelectorAll('input[name=m]:checked')).map(x => Number(x.value)),
+        });
+        api.closeModal();
+        api.toast(ev ? '사건을 수정했습니다.' : '사건을 추가했습니다.');
+        await load(box, { au: st.au });
       });
     });
   }
 
-  /** '123', '#/post/123', 'https://…/#/post/123' → 123. 비우면 0, 알 수 없으면 -1 */
-  function postIdOf(v) {
-    v = String(v || '').trim();
-    if (!v) return 0;
-    const m = v.match(/^(\d{1,9})$/) || v.match(/#\/post\/(\d{1,9})\/?$/) || v.match(/[?&]post=(\d{1,9})/);
-    return m ? Number(m[1]) : -1;
-  }
-  function openPost(id) {
-    if (typeof api.openPost === 'function') api.openPost(id); else location.hash = '#/post/' + id;
-  }
 
   /** 타래 첫 글의 장소·날짜를 바꾸고, 열려 있는 연표와 지도에 알림 */
   async function setThreadEvent(postId, ev) {
@@ -204,16 +181,9 @@ lychee.plugin('timeline', api => {
   }
   /** 타래 사건 고치기: 그 타래 첫 글의 장소·날짜가 바뀝니다(관련 멤버는 타래에 글을 쓴 멤버로 저절로) */
   function openThreadEdit(box, e) {
-    const months = ['없음'].concat(Array.from({ length: 12 }, (_, i) => `${i + 1}월`));
-    const days = ['없음'].concat(Array.from({ length: 31 }, (_, i) => `${i + 1}일`));
     api.openModal(api.modalHead('타래 사건 수정') + `<form class="stack tl-form" novalidate>
       <p class="hint-line">이 사건은 타래 첫 글의 장소·날짜에서 왔습니다. 고치면 그 글 위의 장소·날짜도 함께 바뀝니다.</p>
-      <div class="tl-date-row">
-        <label>수식어 <small>비우면 ${st.era ? `‘${esc(st.era)}’` : '없음'}</small><input name="era" maxlength="12" value="${esc(e.era || '')}" placeholder="${esc(st.era)}"></label>
-        <label>연도 <input name="year" type="number" inputmode="numeric" step="1" value="${esc(String(e.year))}" required></label>
-        <label>월 <select name="month">${months.map((m, i) => `<option value="${i}"${Number(e.month) === i ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
-        <label>일 <select name="day">${days.map((m, i) => `<option value="${i}"${Number(e.day) === i ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
-      </div>
+      ${dateRowHTML(e)}
       <label>사건 이름 <small>비우면 글 첫 줄</small><input name="title" maxlength="60" value="${esc(e.ownTitle)}" placeholder="${esc(e.excerpt)}"></label>
       <label>장소 <small>선택</small><input name="place" maxlength="40" value="${esc(e.place)}"></label>
       <p class="hint-line">관련 멤버: ${whoHTML(e)} <small>(타래에 글을 쓴 멤버)</small></p>
@@ -221,26 +191,17 @@ lychee.plugin('timeline', api => {
       <div class="row"><button type="submit" class="btn btn-primary">저장</button><button type="button" class="link-btn" data-x="open">타래 보기</button><button type="button" class="link-btn danger" data-x="del">연표에서 빼기</button></div>
     </form>`, m => {
       const f = m.querySelector('form');
-      f.querySelector('[data-x="open"]').addEventListener('click', () => { api.closeModal(); openPost(e.postId); });
+      f.querySelector('[data-x="open"]').addEventListener('click', () => { api.closeModal(); api.openPost(e.postId); });
       f.querySelector('[data-x="del"]').addEventListener('click', async () => {
         if (!(await api.confirm('이 타래를 연표에서 뺄까요? 타래 첫 글의 장소·날짜도 함께 지워집니다.', '빼기'))) return;
         try { await setThreadEvent(e.postId, false); api.toast('연표에서 뺐습니다.'); await load(box, { au: st.au }); } catch (ex) { api.toast(api.errMsg(ex)); }
       });
-      f.addEventListener('submit', async ev => {
-        ev.preventDefault();
-        const el = f.elements;
-        const err = f.querySelector('.form-err');
-        const btn = f.querySelector('[type=submit]');
-        err.textContent = '';
-        if (el.year.value.trim() === '' || !Number.isInteger(Number(el.year.value))) { err.textContent = '연도는 숫자로 입력해 주세요.'; el.year.focus(); return; }
-        if (Number(el.day.value) && !Number(el.month.value)) { err.textContent = '일을 적으려면 월도 골라 주세요.'; el.month.focus(); return; }
-        btn.disabled = true;
-        try {
-          await setThreadEvent(e.postId, { title: el.title.value, place: el.place.value, era: el.era.value, year: Number(el.year.value), month: Number(el.month.value), day: Number(el.day.value) });
-          api.closeModal();
-          api.toast('타래 사건을 수정했습니다.');
-          await load(box, { au: st.au });
-        } catch (ex) { err.textContent = api.errMsg(ex); } finally { btn.disabled = false; }
+      api.onSubmit(f, async el => {
+        checkDate(el);
+        await setThreadEvent(e.postId, { title: el.title.value, place: el.place.value, era: el.era.value, year: Number(el.year.value), month: Number(el.month.value), day: Number(el.day.value) });
+        api.closeModal();
+        api.toast('타래 사건을 수정했습니다.');
+        await load(box, { au: st.au });
       });
     });
   }

@@ -247,24 +247,19 @@ export function change(name, op, amount, st, rand) {
 // [ ] 명령, 또는 줄 앞·띄어쓰기 뒤의 :이름±값
 export const BOT_RE = /\[([^[\]\n]{1,100})\]|(?<=^|[\s(])[:：]([^\s{}[\]()<>=+\-*/:：,，!·]{1,20})\s*([+\-=])\s*(\d{1,3}[dD]\d{1,5}(?:[+-]\d{1,5})?|\d{1,6})(?![\p{L}\p{N}_])/gu;
 
-async function auArg(ctx, au) {
-  au = Number(au) || 0;
-  if (!(await ctx.auOk(au))) throw new Error('없는 구분입니다.');
-  return au;
-}
 
 export default {
   api: {
     /** 그 구분의 멤버 시트 모두: { au, sheets: [{ uid, sheet }] }(시트가 없으면 sheet: null) */
     async list(ctx, au) {
-      au = await auArg(ctx, au);
+      au = await ctx.auArg(au);
       const uids = (ctx.users || []).map(u => Number(u.id));
       const got = await ctx.kv.getMany(uids.map(uid => key(au, uid)));
       return { au, sheets: uids.map(uid => ({ uid, sheet: viewSheet(got[key(au, uid)]) })) };
     },
     /** 글쓰기 칸 팔레트용 내 시트(그 구분에 없으면 기본 구분 시트, from: 실제 구분) */
     async mine(ctx, au) {
-      au = await auArg(ctx, au);
+      au = await ctx.auArg(au);
       let s = await ctx.kv.get(key(au, ctx.me.id));
       let from = au;
       if (!s && au) { s = await ctx.kv.get(key(0, ctx.me.id)); from = 0; }
@@ -272,7 +267,7 @@ export default {
     },
     /** 내 시트 저장 */
     async save(ctx, au, data) {
-      au = await auArg(ctx, au);
+      au = await ctx.auArg(au);
       const clean = cleanSheet(data);
       const rec = Object.assign(clean, { at: ctx.now() });
       await ctx.kv.put(key(au, ctx.me.id), rec);
@@ -281,7 +276,7 @@ export default {
     },
     /** 내 시트 지우기 */
     async remove(ctx, au) {
-      au = await auArg(ctx, au);
+      au = await ctx.auArg(au);
       await ctx.kv.del(key(au, ctx.me.id));
       await ctx.touch();
       return true;

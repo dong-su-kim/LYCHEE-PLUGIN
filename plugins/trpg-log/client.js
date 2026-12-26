@@ -390,8 +390,6 @@ lychee.plugin('trpg-log', api => {
   const dayLong = ts => { const d = new Date(ts); return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`; };
   const localDay = dayOf;
   const isSys = s => !s || s.n === 'system' || s.n === '-' || /^(system|시스템)$/i.test(s.n);
-  const auOptions = (cur, withAll) => (withAll ? [`<option value="all"${cur === 'all' ? ' selected' : ''}>모든 구분</option>`] : [])
-    .concat([{ id: 0, name: api.auName(0) }].concat(api.aus()).map(a => `<option value="${a.id}"${String(cur) === String(a.id) ? ' selected' : ''}>${esc(a.name)}</option>`)).join('');
   const metaLine = m => [SRC_NAME[m.source] || m.source,
     m.from ? (dayOf(m.from) === dayOf(m.to || m.from) ? dayOf(m.from) : `${dayOf(m.from)}~${dayOf(m.to)}`) : `${localDay(m.at)} 올림`,
     `대사 ${nf(m.n)}개`, m.rolls ? `주사위 ${nf(m.rolls)}번` : ''].filter(Boolean).join(' · ');
@@ -411,7 +409,7 @@ lychee.plugin('trpg-log', api => {
       (!q || [m.title, m.memo, m.file].concat((m.speakers || []).map(s => s[0])).join('\n').toLowerCase().includes(q)));
     box.innerHTML = `<div class="tlg-page">
       <div class="tlg-head">
-        <label class="tlg-au">구분 <select>${auOptions(f.au, true)}</select></label>
+        <label class="tlg-au">구분 <select>${api.auOptions(f.au, true)}</select></label>
         <input type="search" class="tlg-q" placeholder="제목·화자·메모로 찾기" value="${esc(f.q)}" aria-label="기록 찾기">
         <button type="button" class="btn btn-primary tlg-add">기록 올리기</button>
       </div>
@@ -493,7 +491,7 @@ lychee.plugin('trpg-log', api => {
         <div class="tlg-sum" role="status"></div>
         <div class="tlg-fields" hidden>
           <label>제목 <input name="title" maxlength="100" required></label>
-          <label>구분 <select name="au">${auOptions(curAu, false)}</select></label>
+          <label>구분 <select name="au">${api.auOptions(curAu)}</select></label>
           <label>메모 <textarea name="memo" maxlength="1000" rows="2" placeholder="시나리오, 참가자, 회차 등(선택)"></textarea></label>
         </div>
         <p class="form-err" role="alert"></p>
@@ -850,24 +848,19 @@ lychee.plugin('trpg-log', api => {
     const m = R.meta;
     api.openModal(api.modalHead('기록 정보 수정') + `<form class="stack modal-body tlg-edit" novalidate>
         <label>제목 <input name="title" maxlength="100" value="${esc(m.title)}" required></label>
-        <label>구분 <select name="au">${auOptions(m.au || 0, false)}</select></label>
+        <label>구분 <select name="au">${api.auOptions(m.au || 0)}</select></label>
         <label>메모 <textarea name="memo" maxlength="1000" rows="3">${esc(m.memo || '')}</textarea></label>
         <p class="form-err" role="alert"></p>
         <div class="row"><button type="submit" class="btn btn-primary">저장</button><button type="button" class="btn" data-act="close">취소</button></div>
       </form>`, card => {
       const f = card.querySelector('.tlg-edit');
-      f.addEventListener('submit', async e => {
-        e.preventDefault();
-        const b = f.querySelector('[type=submit]');
-        b.disabled = true;
-        try {
-          R.meta = await api.call('edit', R.id, { title: f.elements.title.value, memo: f.elements.memo.value }, Number(f.elements.au.value) || 0);
-          const hit = st.cache.get(R.id);
-          if (hit) hit.meta = R.meta;
-          api.closeModal();
-          api.toast('기록 정보를 저장했습니다.');
-          redrawHead(box, R);
-        } catch (ex) { f.querySelector('.form-err').textContent = api.errMsg(ex); b.disabled = false; }
+      api.onSubmit(f, async el => {
+        R.meta = await api.call('edit', R.id, { title: el.title.value, memo: el.memo.value }, Number(el.au.value) || 0);
+        const hit = st.cache.get(R.id);
+        if (hit) hit.meta = R.meta;
+        api.closeModal();
+        api.toast('기록 정보를 저장했습니다.');
+        redrawHead(box, R);
       });
     });
   }

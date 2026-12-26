@@ -9,10 +9,6 @@ const PART_MAX = 30000; // 나누어 둘 때 값 하나의 길이(JSON 글자 �
 const PAGE_RE = /^[a-z0-9]{4,20}$/;
 const YT_RE = /^[A-Za-z0-9_-]{11}$/;
 
-function line(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max); }
-function text(v, max) {
-  return String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]+/g, '').replace(/\n{4,}/g, '\n\n\n').trim().slice(0, max);
-}
 /** '90', '1m30s', '1h2m3s' → 초 */
 export function parseStart(t) {
   t = String(t || '').trim();
@@ -39,21 +35,21 @@ export function youtube(u) {
   return { id, start: parseStart(url.searchParams.get('t') || url.searchParams.get('start')) };
 }
 /** 화면이 보낸 값 검사 → 저장할 값(모두 비었으면 null) */
-export function cleanPlus(x) {
+export function cleanPlus(ctx, x) {
   x = x && typeof x === 'object' ? x : {};
   let song = null;
   const s = x.song && typeof x.song === 'object' ? x.song : {};
   if (String(s.url || s.id || '').trim()) {
     const y = youtube(s.url || s.id);
     if (!y) throw new Error('유튜브 영상 주소를 확인해 주세요(youtube.com 또는 youtu.be 주소).');
-    song = { id: y.id, start: s.start != null && !s.url ? parseStart(s.start) : y.start, title: line(s.title, 60), artist: line(s.artist, 40) };
+    song = { id: y.id, start: s.start != null && !s.url ? parseStart(s.start) : y.start, title: ctx.line(s.title, 60), artist: ctx.line(s.artist, 40) };
   }
-  const sections = (Array.isArray(x.sections) ? x.sections : []).map(c => ({ t: line(c && c.t, 20), b: text(c && c.b, MAX_BODY) })).filter(c => c.t || c.b);
+  const sections = (Array.isArray(x.sections) ? x.sections : []).map(c => ({ t: ctx.line(c && c.t, 20), b: ctx.text(c && c.b, MAX_BODY) })).filter(c => c.t || c.b);
   if (sections.length > MAX_SECTIONS) throw new Error(`글 칸은 ${MAX_SECTIONS}개까지 만들 수 있습니다.`);
   if (sections.some(c => !c.t)) throw new Error('글 칸의 제목을 입력해 주세요.');
   let stats = null;
   const st = x.stats && typeof x.stats === 'object' ? x.stats : {};
-  const items = (Array.isArray(st.items) ? st.items : []).map(i => ({ k: line(i && i.k, 10), v: i && i.v !== '' && i.v != null ? Number(i.v) : NaN }))
+  const items = (Array.isArray(st.items) ? st.items : []).map(i => ({ k: ctx.line(i && i.k, 10), v: i && i.v !== '' && i.v != null ? Number(i.v) : NaN }))
     .filter(i => i.k || !Number.isNaN(i.v));
   if (items.length) {
     const max = Math.round(Number(st.max));
@@ -67,8 +63,7 @@ export function cleanPlus(x) {
 }
 
 async function keyOf(ctx, au, kind, key, writing) {
-  au = Number(au);
-  if (!(await ctx.auOk(au))) throw new Error('없는 구분입니다.');
+  au = await ctx.auArg(au);
   key = String(key == null ? '' : key);
   if (kind === 'member') {
     if (!ctx.isMember(key)) throw new Error('없는 멤버입니다.');
@@ -109,7 +104,7 @@ async function writePlus(ctx, k, v) {
   else if (JSON.stringify(v).length <= PART_MAX) await ctx.kv.put(k, v);
   else {
     // 새 묶음을 모두 쓴 뒤에 e:를 바꾸고 옛 묶음을 지움(중간에 멈춰도 전에 저장한 글이 남음)
-    const id = ctx.now().toString(36) + ctx.randInt(46656).toString(36);
+    const id = ctx.newId();
     const groups = splitSections(v.sections);
     const parts = groups.map((g, i) => partPrefix(k) + id + ':' + i);
     for (let i = 0; i < groups.length; i++) await ctx.kv.put(parts[i], groups[i]);
@@ -123,7 +118,7 @@ export default {
     async get(ctx, au, kind, key) { return readPlus(ctx, await keyOf(ctx, au, kind, key, false)); },
     async save(ctx, au, kind, key, data) {
       const k = await keyOf(ctx, au, kind, key, true);
-      const v = cleanPlus(data);
+      const v = cleanPlus(ctx, data);
       await writePlus(ctx, k, v);
       await ctx.touch();
       return v;
