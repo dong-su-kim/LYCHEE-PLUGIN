@@ -1,5 +1,6 @@
 /* 프로필 확장판 플러그인 */
-.cpp-h { margin: 0 0 8px; font-size: 1rem; font-family: var(--font-display); }
+/* 글 칸·스테이터스의 제목: 본문보다 크고 굵게, 아래에 구분선. 본문 글자 크기를 키워도 본문보다 크게 */
+.cpp-h { margin: 0 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--rule); font: 700 max(1.3rem, calc(var(--body-size) * 1.25))/1.35 var(--font-display); word-break: keep-all; overflow-wrap: anywhere; }
 
 /* 테마곡: CD 모양 썸네일 + 「곡명 - 아티스트」 + [재생]·[정지] */
 .cpp-song { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: calc(14px * var(--round, 1)); background: var(--surface); max-width: 460px; }
@@ -62,5 +63,5 @@
 .cpp-max { display: flex; align-items: center; gap: 8px; font-weight: 500; }
 .cpp-max input { width: 110px; }
 .cpp-fs .btn { justify-self: start; }
-.cpp-body, .cpp-edit { display: grid; gap: 22px; }
-.cpp-edit { gap: 16px; }
+.cpp-body { display: grid; gap: 36px; }
+.cpp-edit { display: grid; gap: 16px; }
