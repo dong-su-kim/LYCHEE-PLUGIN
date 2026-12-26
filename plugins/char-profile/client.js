@@ -132,7 +132,7 @@ lychee.plugin('char-profile', api => {
       <label>이미지 <small>업로드하거나 https:// 주소를 입력합니다</small><input name="image" value="${esc(d.image || '')}" placeholder="https://…" spellcheck="false"></label>
       <div class="row"><span class="btn file-btn">이미지 업로드<input type="file" accept="image/*" name="file"></span>
         <button type="button" class="link-btn" data-x="noimg">이미지 삭제</button></div>
-      <label>소개 글 <small>선택. 글처럼 **굵게**, __기울임__을 쓸 수 있습니다</small><textarea class="field" name="text" rows="5" maxlength="3000">${esc(d.text || '')}</textarea></label>
+      <label>소개 글 <small>선택. 10,000자까지. 글처럼 **굵게**, __기울임__을 쓸 수 있습니다</small><textarea class="field" name="text" rows="5" maxlength="10000">${esc(d.text || '')}</textarea></label>
       <fieldset class="fs"><legend>표 <small>항목·내용, 30줄까지</small></legend>
         <div class="cp-rows">${rows.map(rowHTML).join('')}</div>
         <button type="button" class="btn" data-x="addrow">줄 추가</button>

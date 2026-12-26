@@ -6,7 +6,7 @@
 lychee.plugin('char-profile-plus', api => {
   const esc = api.esc;
   const YT_RE = /^[A-Za-z0-9_-]{11}$/;
-  const MAX_SECTIONS = 10, MAX_STATS = 10;
+  const MAX_SECTIONS = 10, MAX_STATS = 10, MAX_BODY = 10000;
   // 같은 소개를 위·아래 칸에서 한 번만 받도록 잠깐 기억
   const memo = new Map();
   const keyStr = c => `${c.au}:${c.kind}:${c.key}`;
@@ -130,14 +130,21 @@ lychee.plugin('char-profile-plus', api => {
       <div class="cpp-sec-top"><input name="t" maxlength="20" value="${esc(c.t)}" placeholder="제목" aria-label="글 칸 제목">
         <button type="button" class="icon-btn" data-x="up" aria-label="위로">↑</button><button type="button" class="icon-btn" data-x="down" aria-label="아래로">↓</button>
         <button type="button" class="icon-btn" data-x="rm" aria-label="이 글 칸 삭제">✕</button></div>
-      <textarea class="field" name="b" rows="4" maxlength="3000" aria-label="글 칸 내용">${esc(c.b)}</textarea></div>`;
+      <textarea class="field" name="b" rows="4" maxlength="${MAX_BODY}" aria-label="글 칸 내용">${esc(c.b)}</textarea></div>`;
   const statHTML = it => `<div class="cpp-stat-row">
       <input name="k" maxlength="10" value="${esc(it.k)}" placeholder="이름" aria-label="스테이터스 이름">
       <input name="v" type="number" inputmode="decimal" min="0" step="any" value="${it.v === '' || it.v == null ? '' : esc(String(it.v))}" placeholder="값" aria-label="스테이터스 값">
       <button type="button" class="icon-btn" data-x="rm" aria-label="이 항목 삭제">✕</button></div>`;
   async function renderEdit(box, ctx) {
     let d = null;
-    if (ctx.key) { try { d = await load(ctx); } catch (e) { d = null; } }
+    if (ctx.key) {
+      try { d = await load(ctx); } catch (e) {
+        // 빈 칸으로 열면 저장할 때 있던 글이 지워지므로 저장을 막음
+        const msg = '프로필 확장판의 내용을 불러오지 못했습니다. 창을 닫고 다시 열어 주세요.';
+        box.innerHTML = `<p class="hint-line">${msg}</p>`;
+        return { check() { throw new Error(msg); }, async save() { throw new Error(msg); } };
+      }
+    }
     d = d || {};
     const s = d.song || null;
     const st = d.stats || { style: 'radar', max: 100, items: [] };
@@ -146,7 +153,7 @@ lychee.plugin('char-profile-plus', api => {
         <div class="cpp-two"><input name="cpp-title" maxlength="60" value="${esc(s ? s.title : '')}" placeholder="곡명" aria-label="곡명">
           <input name="cpp-artist" maxlength="40" value="${esc(s ? s.artist : '')}" placeholder="아티스트" aria-label="아티스트"></div>
       </fieldset>
-      <fieldset class="fs cpp-fs"><legend>글 칸 <small>제목을 붙인 긴 글, ${MAX_SECTIONS}개까지</small></legend>
+      <fieldset class="fs cpp-fs"><legend>글 칸 <small>제목을 붙인 긴 글, ${MAX_SECTIONS}개까지. 하나에 10,000자까지</small></legend>
         <div class="cpp-secs">${(d.sections || []).map(secHTML).join('')}</div>
         <button type="button" class="btn" data-x="addsec">글 칸 추가</button>
       </fieldset>
