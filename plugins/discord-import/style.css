@@ -1,0 +1,13 @@
+/* 디스코드 기록 가져오기: 머리말 dci- */
+.dci-form { margin-top: 16px; }
+.dci #dci-options .dci-form input[type=date] { width: auto; flex: 0 1 auto; }
+.dci-q { margin-bottom: 8px; }
+.dci-chans { max-height: 264px; overflow-y: auto; padding: 4px 12px; border: 1px solid var(--rule); border-radius: calc(8px * var(--round, 1)); }
+.dci-chans .check { padding: 6px 0; }
+.dci-chans .check[hidden] { display: none; }
+.dci-chans .check span { min-width: 0; overflow-wrap: anywhere; }
+.dci-sample { border: 1px solid var(--rule); border-radius: calc(12px * var(--round, 1)); background: var(--surface); }
+.dci-sample > div { padding: 10px 16px; }
+.dci-sample > div + div { border-top: 1px solid var(--rule); }
+.dci-sample small { color: var(--muted); }
+.dci-text { white-space: pre-wrap; overflow-wrap: anywhere; }
