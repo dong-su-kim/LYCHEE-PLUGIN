@@ -14,6 +14,20 @@ lychee.plugin('diary', api => {
   const modeText = d => (d.mode === 'open' ? '' : `<span>${MODES[d.mode]}</span>`);
   const placeOf = d => d.place || d.postPlace || '';
 
+  // ── 글꼴: 구분별 기본 글꼴과 일기마다 고른 글꼴. 글꼴 기능이 없는 예전 리치에서는 고르는 칸이 나오지 않습니다 ──
+  const hasFonts = typeof api.fonts === 'function' && typeof api.useFont === 'function';
+  /** 지면(또는 쓰기 칸)에 글꼴을 입힙니다. key가 비었거나 제거된 글꼴이면 사이트의 글꼴 그대로 */
+  function wearFont(el, key) {
+    const css = hasFonts && key && key !== 'site' ? api.useFont(key) : '';
+    ['--font-body', '--font-display'].forEach(v => (css ? el.style.setProperty(v, css) : el.style.removeProperty(v)));
+  }
+  const fontName = key => { const f = key && hasFonts ? api.fonts().find(x => x.key === key) : null; return f ? f.name : '사이트의 본문 글꼴'; };
+  const fontOpts = v => {
+    const list = api.fonts(), opt = f => `<option value="${esc(f.key)}"${f.key === v ? ' selected' : ''}>${esc(f.name)}</option>`;
+    const added = list.filter(f => f.added), base = list.filter(f => !f.added);
+    return added.length ? `<optgroup label="추가한 글꼴">${added.map(opt).join('')}</optgroup><optgroup label="기본으로 있는 글꼴">${base.map(opt).join('')}</optgroup>` : base.map(opt).join('');
+  };
+
   // ── 목록: 일기장의 차례처럼, 왼쪽에 날짜 · 오른쪽에 제목. 최신 순은 쓴 달, 작중 날짜 순은 작중 연도로 묶습니다 ──
   function sorted() {
     const list = st.items.filter(d => st.who === 'all' || d.uid === Number(st.who));
@@ -106,6 +120,7 @@ lychee.plugin('diary', api => {
       ${signHTML(d)}
     </article><footer class="diary-foot">${infoHTML(d)}${backHTML}</footer></div>`;
     bindBack(box, d);
+    wearFont(box.querySelector('.diary-paper'), d.showFont);
     const f = box.querySelector('form');
     // 입력하는 동안에는 다른 일기가 바뀌어도 다시 그리지 않음
     f.elements.pw.addEventListener('input', () => f.toggleAttribute('data-pl-busy', !!f.elements.pw.value));
@@ -127,6 +142,7 @@ lychee.plugin('diary', api => {
       : `<button type="button" data-post="${Number(p.id)}">${esc(p.text || '(본문 없는 글)')}</button>`)).join('')}</section>` : ''}
     <footer class="diary-foot">${infoHTML(d)}${backHTML}${d.uid === meId() ? '<button type="button" class="link-btn" data-x="edit">수정</button><button type="button" class="link-btn danger" data-x="del">삭제</button>' : ''}</footer></div>`;
     bindBack(box, d);
+    wearFont(box.querySelector('.diary-paper'), d.showFont);
     box.querySelectorAll('[data-post]').forEach(b => b.addEventListener('click', () => api.openPost(Number(b.dataset.post))));
     if (d.uid !== meId()) return;
     box.querySelector('[data-x="edit"]').addEventListener('click', () => openEdit(d, d.au));
@@ -142,11 +158,11 @@ lychee.plugin('diary', api => {
     const m = v.match(/^(\d{1,9})$/) || v.match(/#\/post\/(\d{1,9})\/?$/) || v.match(/[?&]post=(\d{1,9})/);
     return m ? Number(m[1]) : 0;
   }
-  const FIELDS = ['au', 'title', 'body', 'era', 'year', 'month', 'day', 'place', 'posts', 'mode', 'pw', 'hint'];
+  const FIELDS = ['au', 'title', 'body', 'era', 'year', 'month', 'day', 'place', 'posts', 'mode', 'pw', 'hint'].concat(hasFonts ? ['font'] : []);
   function openEdit(old, au) {
     const draftKey = 'draft.' + (old ? old.id : 'new');
     const base = old ? Object.assign({}, old, { year: old.year == null ? '' : old.year, posts: old.posts.map(p => p.id).join('\n') })
-      : { au, title: '', body: '', era: api.local.get('era.' + au) || '', year: '', month: 0, day: 0, place: '', posts: '', mode: 'open', pw: '', hint: '' };
+      : { au, title: '', body: '', era: api.local.get('era.' + au) || '', year: '', month: 0, day: 0, place: '', posts: '', mode: 'open', pw: '', hint: '', font: '' };
     const draft = api.local.get(draftKey);
     const d = Object.assign({}, base, draft || {});
     const aus = [{ id: 0, name: api.auName(0) }].concat(api.aus());
@@ -156,8 +172,15 @@ lychee.plugin('diary', api => {
       ${draft ? '<p class="hint-line">저장하지 않은 내용을 불러왔습니다. <button type="button" class="link-btn" data-x="reset">지우기</button></p>' : ''}
       <div class="diary-writer"><span class="diary-sign" data-who-box></span>${old ? `<input type="hidden" name="au" value="${Number(d.au)}">`
         : `<label class="diary-au">구분 <select name="au">${aus.map(a => `<option value="${a.id}"${a.id === Number(d.au) ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>`}</div>
+      <div class="diary-write">
       <label>제목 <input name="title" maxlength="60" value="${esc(d.title)}"></label>
       <label>본문 <small>10,000자까지. 글처럼 **굵게**, __기울임__을 쓸 수 있습니다</small><textarea class="field" name="body" rows="10" maxlength="${BODY_MAX}">${esc(d.body)}</textarea></label>
+      </div>
+      ${hasFonts ? `<details class="diary-font"><summary>글꼴: <span data-font-now></span></summary><div>
+        <label>이 일기 <select name="font"></select></label>
+        <label><span data-font-who></span> <select data-font-base></select></label>
+        <p class="hint-line">기본 글꼴은 바꾸면 바로 저장되고, 글꼴을 따로 고르지 않은 이 구분의 내 일기에 모두 적용됩니다.</p>
+        <button type="button" class="link-btn" data-x="fonts">글꼴 추가</button></div></details>` : ''}
       <fieldset class="fs"><legend>작중 날짜 <small>선택</small></legend><div class="diary-date">
         <label>수식어 <input name="era" maxlength="12" value="${esc(d.era)}"></label>
         <label>연도 <input name="year" type="number" inputmode="numeric" step="1" value="${esc(String(d.year))}"></label>
@@ -182,7 +205,34 @@ lychee.plugin('diary', api => {
         f.querySelector('[data-who-box]').innerHTML = `${api.avatarHTML(p.uid, p.au, 'xs')}<b>${esc(nameOf(p))}</b>`;
         f.querySelector('.diary-pw').hidden = el.mode.value !== 'pw';
         f.querySelector('.diary-notify').hidden = el.mode.value === 'secret' || !!(old && old.mode !== 'secret');
+        syncFont();
       };
+      // 글꼴: 고르는 칸은 접어 두고, 접힌 줄에는 지금 쓰는 글꼴만 보입니다
+      let bases = {};
+      const syncFont = () => {
+        if (!hasFonts) return;
+        const base = bases[el.au.value] || '', v = el.font.value;
+        el.font.options[0].textContent = `기본 글꼴 (${fontName(base)})`;
+        f.querySelector('[data-font-who]').textContent = `${nameOf({ uid: meId(), au: Number(el.au.value) })}의 기본 글꼴`;
+        f.querySelector('[data-font-base]').value = api.fonts().some(x => x.key === base) ? base : '';
+        f.querySelector('[data-font-now]').textContent = fontName(v || base);
+        wearFont(f.querySelector('.diary-write'), v || base);
+      };
+      if (hasFonts) {
+        const known = api.fonts().some(x => x.key === d.font) || d.font === 'site';
+        const baseSel = f.querySelector('[data-font-base]');
+        el.font.innerHTML = `<option value=""></option><option value="site"${d.font === 'site' ? ' selected' : ''}>사이트의 본문 글꼴</option>${fontOpts(known ? d.font : '')}`;
+        baseSel.innerHTML = `<option value="">사이트의 본문 글꼴</option>${fontOpts('')}`;
+        baseSel.addEventListener('change', async e => {
+          e.stopPropagation(); // 일기의 내용이 아니라서 쓰던 내용으로 남기지 않음
+          baseSel.disabled = true;
+          try { bases = await api.call('setFont', Number(el.au.value), baseSel.value); api.toast('기본 글꼴을 저장했습니다.'); }
+          catch (ex) { api.toast(api.errMsg(ex)); } finally { baseSel.disabled = false; syncFont(); }
+        });
+        baseSel.addEventListener('input', e => e.stopPropagation());
+        f.querySelector('[data-x="fonts"]').addEventListener('click', () => { api.closeModal(); api.openFonts(); });
+        api.call('fonts').then(x => { bases = x; syncFont(); }).catch(() => {}); // 못 받아도 일기는 쓸 수 있음
+      }
       sync();
       const read = () => Object.fromEntries(FIELDS.map(k => [k, el[k].value]));
       let saved = false;

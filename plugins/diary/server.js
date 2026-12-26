@@ -8,6 +8,7 @@
 //   b:<일기 번호>                    본문(목록을 열 때 읽지 않도록 따로)
 //   u:<읽는 사람>:<일기 번호>        연 비밀번호의 판(d의 pv와 같으면 열림)
 //   l:<쓴 사람>:<0~7>                관련 글이 있는 일기 { 일기 번호: { au, title, mode, pv, posts } }. 글 아래의 표시용
+//   f:<쓴 사람>                      구분별 기본 글꼴 { 구분: 글꼴 }. 글꼴을 고르지 않은 일기(d의 font가 빈 글자)가 따라갑니다
 // 일기 번호는 '<쓴 사람>-<영문·숫자>'라서 번호만으로 쓴 사람을 압니다.
 const MAX = 1000;
 const LINKS = 5;
@@ -15,10 +16,12 @@ const SHARDS = 8;
 const BODY_MAX = 10000;
 const YEAR_MAX = 999999;
 const MODES = ['open', 'pw', 'secret'];
+const FONT_RE = /^(u:)?[a-z0-9-]{1,40}$/; // 사이트의 글꼴 키(u:는 사이트 관리에서 추가한 글꼴). 없는 글꼴이면 화면에서 본문 글꼴로 보입니다
 const ID_RE = /^(\d{1,9})-[a-z0-9]{4,20}$/;
 
 function line(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max); }
 function text(v) { return String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]+/g, '').trim(); }
+const cleanFont = v => { v = String(v == null ? '' : v); return v === 'site' || FONT_RE.test(v) ? v : ''; };
 /** 비밀번호 맞춰 보기용: 앞뒤 빈칸은 무시 */
 const cleanPw = v => line(v, 40);
 
@@ -46,7 +49,7 @@ export function cleanDiary(x) {
   const posts = Array.from(new Set((Array.isArray(x.posts) ? x.posts : []).map(Number)));
   if (posts.some(n => !Number.isInteger(n) || n < 1 || n > 999999999)) throw new Error('관련 글의 주소를 확인해 주세요.');
   if (posts.length > LINKS) throw new Error(`관련 글은 ${LINKS}개까지 넣을 수 있습니다.`);
-  return { title, body, mode, pw, hint: mode === 'pw' ? line(x.hint, 80) : '', era: hasYear ? line(x.era, 12) : '', year, month, day, place: line(x.place, 40), posts };
+  return { title, body, mode, pw, hint: mode === 'pw' ? line(x.hint, 80) : '', era: hasYear ? line(x.era, 12) : '', year, month, day, place: line(x.place, 40), font: cleanFont(x.font), posts };
 }
 /** 목록에 보일 본문 앞부분 */
 function excerptOf(body) { return body.replace(/\*\*|__/g, '').replace(/\s+/g, ' ').trim().slice(0, 120); }
@@ -107,6 +110,11 @@ async function postPlaces(ctx, list) {
   }
   return out;
 }
+/** 일기를 보일 글꼴: 그 일기에 고른 것, 없으면 쓴 사람이 그 구분에 정한 기본 글꼴. 빈 글자면 사이트의 본문 글꼴 */
+async function fontOf(ctx, d) {
+  const f = d.font || ((await ctx.kv.get('f:' + d.uid)) || {})[d.au] || '';
+  return f === 'site' ? '' : f;
+}
 /** 부른 사람이 읽을 수 있는 일기 하나. 남의 비공개 일기는 없는 일기와 같게 답합니다 */
 async function readable(ctx, au, id) {
   const d = await ctx.kv.get(metaKey(await auArg(ctx, au), id));
@@ -126,8 +134,9 @@ async function full(ctx, d) {
     const cw = p && !p.deleted ? line(p.cw, 80) : '';
     out.posts.push(p && !p.deleted ? { id: l.id, text: cw ? '[CW] ' + cw : excerptOf(String(p.content || '')).slice(0, 80) } : { id: l.id, gone: true });
   }
+  out.showFont = await fontOf(ctx, d);
   if (!d.place) out.postPlace = (await postPlaces(ctx, [d])).get(d.id) || '';
-  if (d.uid === ctx.me.id) { out.pw = d.pw; out.hint = d.hint; }
+  if (d.uid === ctx.me.id) { out.pw = d.pw; out.hint = d.hint; out.font = d.font || ''; }
   return out;
 }
 /** 글 아래의 표시를 고치고, 표시가 바뀐 글을 다시 받게 합니다 */
@@ -157,7 +166,7 @@ export default {
     /** 일기 하나. 잠겨 있으면 { locked: true, hint, … } */
     async read(ctx, au, id) {
       const d = await readable(ctx, au, id);
-      return (await lockedIds(ctx, [d])).size ? view(d, true) : full(ctx, d);
+      return (await lockedIds(ctx, [d])).size ? Object.assign(view(d, true), { showFont: await fontOf(ctx, d) }) : full(ctx, d);
     },
     /** 비밀번호로 열기 */
     async unlock(ctx, au, id, pw) {
@@ -191,7 +200,7 @@ export default {
       const d = {
         id, uid: me, au, title: c.title, mode: c.mode, pw: c.pw, hint: c.hint,
         pv: (old ? old.pv : 0) + (old && old.pw === c.pw ? 0 : 1), // 비밀번호가 바뀌면 다시 잠김
-        era: c.era, year: c.year, month: c.month, day: c.day, place: c.place, links, excerpt: excerptOf(c.body),
+        era: c.era, year: c.year, month: c.month, day: c.day, place: c.place, font: c.font, links, excerpt: excerptOf(c.body),
         at: old ? old.at : now, editedAt: old ? now : 0,
       };
       await ctx.kv.put('b:' + id, c.body);
@@ -205,6 +214,18 @@ export default {
         for (const u of ctx.users) if (u.id !== me) ctx.notify(u.id, msg, { page: 'read', au, id });
       }
       return full(ctx, d);
+    },
+    /** 내 구분별 기본 글꼴 { 구분: 글꼴 } */
+    async fonts(ctx) { return (await ctx.kv.get('f:' + ctx.me.id)) || {}; },
+    /** 그 구분의 내 기본 글꼴 바꾸기(빈 글자면 사이트의 본문 글꼴) */
+    async setFont(ctx, au, font) {
+      au = await auArg(ctx, au);
+      const map = (await ctx.kv.get('f:' + ctx.me.id)) || {};
+      font = cleanFont(font);
+      if (font && font !== 'site') map[au] = font; else delete map[au];
+      await ctx.kv.put('f:' + ctx.me.id, map);
+      await ctx.touch();
+      return map;
     },
     async remove(ctx, au, id) {
       const d = await mine(ctx, au, id);

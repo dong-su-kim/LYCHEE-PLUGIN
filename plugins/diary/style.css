@@ -48,6 +48,15 @@
 .diary-writer .diary-sign { margin: 0; }
 .diary-form .diary-au { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .diary-form textarea.field[name=body] { padding: 0 12px; font: var(--body-size)/var(--body-line) var(--font-body); background: repeating-linear-gradient(transparent 0 calc(1lh - 1px), var(--rule) calc(1lh - 1px) 1lh) local var(--surface); }
+.diary-write { display: grid; gap: 16px; }
+.diary-font { margin-top: -6px; color: var(--muted); font-size: 0.8667rem; }
+.diary-font summary { width: fit-content; cursor: pointer; }
+.diary-font summary:hover { color: var(--ink); }
+.diary-font > div { display: grid; justify-items: start; gap: 10px; padding: 10px 0 0; }
+.diary-form .diary-font label { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr); align-items: center; gap: 10px; width: 100%; color: var(--ink); overflow-wrap: anywhere; }
+.diary-font select { width: 100%; min-width: 0; height: 38px; padding: 0 8px; border: 1px solid var(--rule); border-radius: calc(8px * var(--round, 1)); background: var(--surface); }
+.diary-font p { margin: 0; }
+.diary-font .link-btn { padding: 0; text-decoration: underline; text-underline-offset: 3px; font-size: 0.8667rem; }
 .diary-date { display: grid; grid-template-columns: 1.2fr 1fr 0.9fr 0.9fr; gap: 10px; }
 .diary-date select { height: 42px; padding: 0 8px; border: 1px solid var(--rule); border-radius: calc(8px * var(--round, 1)); background: var(--surface); }
 .diary-modes { display: grid; gap: 10px; }

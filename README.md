@@ -45,6 +45,7 @@
   - 오래된 순·최신 순, 멤버별로 거르기(그 멤버의 사건과 공통 사건)를 할 수 있습니다.
 - 일기장: 구분별 프로필의 이름과 사진으로 일기를 씁니다. 왼쪽 메뉴(휴대폰은 [더보기])의 [기타 기능] > [일기장]이나 구분 화면의 구분 칸에서 엽니다.
   - 일기마다 제목, 본문(10,000자까지), 작중 날짜(수식어·연도·월·일, 선택), 장소(선택), 관련 글(5개까지, 선택)을 적습니다. 수정과 삭제는 쓴 사람만 합니다. 구분은 새로 쓸 때만 정합니다. 쓰던 내용은 저장할 때까지 그 기기에 남습니다.
+  - 글꼴은 일기마다 고를 수 있습니다. 본문 칸 아래의 [글꼴]을 펼치면 이 일기의 글꼴과 구분별 기본 글꼴을 고르고, [글꼴 추가]로 사이트 관리에 갑니다. 고른 글꼴은 다른 멤버에게도 보입니다. 사이트 관리에서 제거한 글꼴은 사이트의 본문 글꼴로 보입니다. 2026년 12월 26일 이후의 리치에서만 나옵니다.
   - 공개 범위는 공개, 비밀번호, 비공개 중에서 고르고 나중에 바꿀 수 있습니다. 비밀번호 일기는 제목·작중 날짜·힌트만 보이고, 비밀번호를 맞히면 본문·장소·관련 글이 보입니다. 한 번 맞히면 비밀번호를 바꿀 때까지 열려 있습니다. 비공개 일기는 다른 멤버에게 있다는 것도 표시하지 않습니다.
   - 비밀번호는 잠긴 일기라는 연출을 위한 것이며 보안 기능이 아닙니다. 다른 곳에서 쓰는 비밀번호를 넣지 마세요.
   - 관련 글 아래에 일기 표시가 붙고, 누르면 일기가 열립니다. 볼 수 없는 일기(비공개, 아직 열지 않은 비밀번호 일기)는 표시하지 않습니다.
@@ -448,6 +449,9 @@ lychee.plugin('dday', api => ({
 | `api.local.get(이름)`, `api.local.set(이름, 값)` | 이 기기에만 두는 값(보기 방식 같은 것) |
 | `api.updateMenu()` | 메뉴 숫자(`menu[].badge`)를 다시 셉니다 |
 | `api.siteTitle()` | 사이트 이름(꾸미기에서 정한 것) |
+| `api.fonts()` | 고를 수 있는 글꼴 `[{ key, name, added }]`(기본 글꼴과 사이트 관리에서 추가한 글꼴). `key`를 저장해 두고 씁니다 |
+| `api.useFont(key)` | 그 글꼴을 불러오고 CSS `font-family` 값을 돌려줍니다. 제거한 글꼴이면 빈 글자 |
+| `api.openFonts()` | 사이트 관리의 [글꼴 추가]로 이동 |
 | `api.bot()` | 자동봇 `{ handle, name }`(글에서 `@handle`로 부름) |
 | `api.composerAu(textarea)` | 그 글쓰기 칸이 올릴 구분(새 글은 고른 구분, 답글은 타래의 구분). `composerTools[].onClick(textarea)`에서 씀 |
 | `api.likesOn()`, `api.like(글 번호, 켬)` | 마음(멤버 모두에게 보이는 ♥)이 있는 판인지, 마음 찍기·취소(`켬`을 빼면 바꾸기). 끝나면 마음을 찍은 멤버 번호 목록(실패하면 `null`). 글의 `p.likes`에 마음을 찍은 멤버 번호가 있습니다 |
@@ -468,7 +472,7 @@ lychee.plugin('dday', api => ({
 - 자료를 고친 서버 함수는 `ctx.touch()`를 불러 상대 화면이 다시 그려지게 합니다.
 - 플러그인을 끄면 메뉴·단추·탭이 사라지고, 화면 주소로 열면 안내만 보입니다.
 - 화면 안에 `data-pl-busy` 속성이 붙은 요소가 있으면, 상대가 자료를 바꿔도 그 화면을 다시 그리지 않습니다. 재생 중인 플레이어처럼 끊기면 안 되는 것에 붙이고, 끝나면 뗍니다.
-- `menu[].badge`, `profileButtons[].run`·`show`·`icon`, `onChange`, `skins`, `share.section`, `botPrepare`·`botCommit`, `api.updateMenu`, `api.siteTitle`, `api.bot`, `api.composerAu`, `api.likesOn`·`api.like`, `api.setPostEvent`·`api.openPost`와 위 표의 `api.splitCw`부터 `api.threadCount`까지, `ctx.persona`, `ctx.notify`, `ctx.threadEvents`, `ctx.isMine`은 2026년 12월 이후의 리치에 있습니다. `botPrepare`의 `postId`·`rootId`·`replyToId`와 `api.postAction('reply', 번호, { text })`는 그중에서도 2026년 12월 16일 이후의 리치에 있으므로, `rootId`가 없으면 업데이트를 안내합니다(게임팩 참고). 예전 리치에서도 멈추지 않게 하려면 `typeof ctx.notify === 'function'`처럼 확인하고 쓰고, `run`이 있는 단추에도 `page`를 함께 적습니다(`poke` 참고).
+- `menu[].badge`, `profileButtons[].run`·`show`·`icon`, `onChange`, `skins`, `share.section`, `botPrepare`·`botCommit`, `api.updateMenu`, `api.siteTitle`, `api.bot`, `api.composerAu`, `api.likesOn`·`api.like`, `api.setPostEvent`·`api.openPost`와 위 표의 `api.splitCw`부터 `api.threadCount`까지, `ctx.persona`, `ctx.notify`, `ctx.threadEvents`, `ctx.isMine`은 2026년 12월 이후의 리치에 있습니다. `botPrepare`의 `postId`·`rootId`·`replyToId`와 `api.postAction('reply', 번호, { text })`는 그중에서도 2026년 12월 16일 이후의 리치에 있으므로, `rootId`가 없으면 업데이트를 안내합니다(게임팩 참고). `api.fonts`·`api.useFont`·`api.openFonts`는 2026년 12월 26일 이후의 리치에 있습니다(`diary` 참고). 예전 리치에서도 멈추지 않게 하려면 `typeof ctx.notify === 'function'`처럼 확인하고 쓰고, `run`이 있는 단추에도 `page`를 함께 적습니다(`poke` 참고).
 
 ### 5.4 화면 꾸밈(`style.css`)
 
