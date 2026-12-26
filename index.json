@@ -32,9 +32,9 @@
     { "id": "og-preview", "name": "발췌 공유·링크 미리보기", "version": "1.3.3", "kind": "code", "author": "리치",
       "description": "드래그한 부분을 배경·글꼴·비율을 정한 발췌 이미지로 저장·공유, 공개 링크를 SNS·메신저에 올렸을 때 뜨는 미리보기(이미지형·발췌형 카드).", "path": "plugins/og-preview",
       "sha256": { "plugin.json": "685298ef6ecb33afbc34e13680bff6ec0b738c19210b08eeffc63ae7e98e190b", "server.js": "79407a5c034f695afe9ed0e47d5a33fcb5b7417f32dabe79d970fe49fce8d0a8", "client.js": "32254212b5960881b3323d9358f73fb71f5d239626d9eebca5776329b87eea67", "style.css": "3c25b254544a5349bb43a2d5107a1597768d6fcbbb044055bc4e089f3043165a" } },
-    { "id": "places", "name": "장소 보기", "version": "1.2.0", "kind": "code", "author": "리치",
-      "description": "타래 첫 글의 장소와 연표의 사건 장소를 지도에 핀으로 모아 보고 핀에서 타래·사건으로. 실제 지명은 멤버가 찾아 확인해 올리고 가상의 장소는 접어 둠. 지도는 나라 윤곽선과 주요 도시만 사이트 색으로.", "path": "plugins/places",
-      "sha256": { "plugin.json": "09ba3490857a0b4509840f7e4e23baa8589187e654fa200cce5c58982f7485ab", "server.js": "f39f72a275a2807c0073e03e23f1832b8ab953ef0c406c808c4703dbafe35d87", "client.js": "39537374801d796205c3365a0fd6f9c1bf9b7333d90309e40014d31c9c4e00e5", "style.css": "8036d4fd10e2da1264e3ec50681f9c7aee80e346952497b71fab7cc31dd7c6d7" } },
+    { "id": "places", "name": "장소 보기", "version": "1.3.0", "kind": "code", "author": "리치",
+      "description": "타래 첫 글의 장소와 연표의 사건·일기장의 일기 장소를 지도에 핀으로 모아 보고 핀에서 타래·사건·일기로. 실제 지명은 멤버가 찾아 확인해 올리고 가상의 장소는 접어 둠. 지도는 나라 윤곽선과 주요 도시만 사이트 색으로.", "path": "plugins/places",
+      "sha256": { "plugin.json": "a54004b51e8525a5cca51e587f19b16828379ee36c57c9945dfe4773f38108a3", "server.js": "f39f72a275a2807c0073e03e23f1832b8ab953ef0c406c808c4703dbafe35d87", "client.js": "a98b625086a670d4521dd420f5654780ca64a0da72fe9344fa8cf5b672eb8ac2", "style.css": "8036d4fd10e2da1264e3ec50681f9c7aee80e346952497b71fab7cc31dd7c6d7" } },
     { "id": "poke", "name": "콕 찌르기", "version": "1.0.1", "kind": "code", "author": "리치",
       "description": "멤버를 콕 찔러 부릅니다. 상대가 되찌를 때까지 다시 찌를 수 없고, 주고받은 횟수를 셉니다. 찔리면 앱 알림과 메뉴 숫자로 알려 줍니다.", "path": "plugins/poke",
       "sha256": { "plugin.json": "b550d7e9fad89364c6a22c1c722c2df6c05d30dc4c0b4b844a5581407f188ec1", "server.js": "3a9411be2590acd3762c75c170b64e59ff618fc53c4079917f000d656ccd4957", "client.js": "899e5691e5a88d1141530d292df4401091d815331bf59936b600a41e0c69e2f0", "style.css": "8f1f5d12525c9f3b66182a9fa6d5aefdc3e593ca6faff3bba5deae337016d196" } },
@@ -52,6 +52,9 @@
       "sha256": { "plugin.json": "1146e977f4d1a03b0484c9dcca61ffd9686afbe659001b90f31298ff5bcf96ab", "server.js": "ffc446b2689a236fb9dacce72cb364706e45e00f16bc9618c032b7d155f127bf", "client.js": "9d36a6b5fc015221a6d2e632ebe1e9826382dd02119270cbe92931542113ec8d", "style.css": "3c3d6e0c8e7e7e7dde338075c774f138544d28b97b782204fcc122b3245ef475" } },
     { "id": "discord-import", "name": "디스코드 기록 가져오기", "version": "1.1.0", "kind": "code", "author": "리치",
       "description": "디스코드에서 받은 데이터 패키지(.zip, messages.json)의 내 메시지를 원래 보낸 날짜의 글로 가져옵니다. 두 사람이 각자 가져오면 같은 대화를 보낸 시각 순서로 이어 타래로 만듭니다.", "path": "plugins/discord-import",
-      "sha256": { "plugin.json": "4a795371acc5f82331b2f1b1bf7ca13ed7a2b94f4d68dda54688316e4e9adb24", "client.js": "28a1ff92685750f340845f2ff4b33aa1146d9ed107d2dc761137036cc1e5b127", "style.css": "f65f4fe3c9f6fe19436405d857aae13a5476425d88fd3557da8038921720197b" } }
+      "sha256": { "plugin.json": "4a795371acc5f82331b2f1b1bf7ca13ed7a2b94f4d68dda54688316e4e9adb24", "client.js": "28a1ff92685750f340845f2ff4b33aa1146d9ed107d2dc761137036cc1e5b127", "style.css": "f65f4fe3c9f6fe19436405d857aae13a5476425d88fd3557da8038921720197b" } },
+    { "id": "diary", "name": "일기장", "version": "1.0.0", "kind": "code", "author": "리치",
+      "description": "구분별 프로필의 이름으로 일기를 씁니다. 일기마다 공개·비밀번호·비공개를 고르고, 작중 날짜와 장소, 관련 글을 넣습니다. 관련 글 아래에 일기 표시가 붙고, 장소가 있는 일기는 장소 보기의 지도에도 올라갑니다. 새 일기는 앱 알림으로 알립니다.", "path": "plugins/diary",
+      "sha256": { "plugin.json": "9b3975ec9f45a423f9f8f19c35a12fa7f2f6b29ec8dd796a7c1111a5fac647db", "server.js": "34c49181b151b43b48618007f21c0499059a6fce797e365da4e6a49f9ca6c6c3", "client.js": "80a46911c462efa29ba312e3bd7f5a8669a854bdf6346945fb7274bf23ff29e6", "style.css": "dccdc58ac2f812e64fa7aa071ee61ead783b212909c5572916fe788180922ae4" } }
   ]
 }

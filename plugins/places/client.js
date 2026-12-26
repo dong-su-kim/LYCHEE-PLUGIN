@@ -300,7 +300,7 @@ lychee.plugin('places', api => {
   }
 
   // ── 자료 ──
-  /** 장소별로 묶기: [{ key, place, items, spot }]. items: 타래와 연표의 사건(ev가 있음) */
+  /** 장소별로 묶기: [{ key, place, items, spot }]. items: 타래와 다른 플러그인이 더한 사건·일기(ev가 있음) */
   function places() {
     const by = new Map();
     st.threads.concat(st.events).forEach(t => {
@@ -312,8 +312,9 @@ lychee.plugin('places', api => {
     return list.sort((a, b) => a.place.localeCompare(b.place, 'ko'));
   }
   const countOf = g => {
-    const ev = g.items.filter(t => t.ev).length, th = g.items.length - ev;
-    return [th ? `타래 ${th}개` : '', ev ? `사건 ${ev}개` : ''].filter(Boolean).join(' · ');
+    const n = {};
+    g.items.forEach(t => { const k = t.ev ? t.kind || '사건' : '타래'; n[k] = (n[k] || 0) + 1; });
+    return Object.keys(n).sort((a, b) => (b === '타래') - (a === '타래')).map(k => `${k} ${n[k]}개`).join(' · ');
   };
   const onMap = () => places().filter(g => g.spot && !g.spot.none);
   const whenOf = t => (t.year == null ? '' : `${t.era ? t.era + ' ' : ''}${t.year}년${t.month ? ` ${t.month}월` : ''}${t.month && t.day ? ` ${t.day}일` : ''}`);
@@ -322,7 +323,7 @@ lychee.plugin('places', api => {
 
   function itemsHTML(g) {
     return `<ul class="pm-threads">${g.items.map(t => `<li><button type="button" class="pm-thread" ${t.ev ? `data-event="${esc(t.ev)}"` : `data-open="${Number(t.postId)}"`}>
-      <b>${esc(titleOf(t))}${t.ev ? '<span class="pm-kind">연표</span>' : ''}</b>
+      <b>${esc(titleOf(t))}${t.ev ? `<span class="pm-kind">${esc(t.kind || '연표')}</span>` : ''}</b>
       <small>${[whenOf(t), st.au === 'all' ? api.auName(t.au) : '', t.members && t.members.length ? t.members.map(id => api.persona(id, t.au).displayName).join(', ') : ''].filter(Boolean).map(esc).join(' · ')}</small>
     </button></li>`).join('')}</ul>`;
   }
@@ -342,7 +343,7 @@ lychee.plugin('places', api => {
     const todo = all.filter(g => !g.spot);
     const none = all.filter(g => g.spot && g.spot.none);
     if (!all.length) {
-      return api.emptyHTML('장소가 있는 타래나 사건이 없습니다.', '새 타래를 쓸 때 [장소·날짜]에 장소를 적거나 연표의 사건에 장소를 넣으면 이곳에 모입니다. 실제 지명이면 지도에 올릴 수 있습니다.');
+      return api.emptyHTML('장소가 있는 타래, 사건, 일기가 없습니다.', '새 타래를 쓸 때 [장소·날짜]에 장소를 적거나 연표의 사건이나 일기에 장소를 넣으면 이곳에 모입니다. 실제 지명이면 지도에 올릴 수 있습니다.');
     }
     return `${todo.length ? `<section class="pm-sec"><h3>지도에 아직 없는 장소 <small>${todo.length}</small></h3>
         <p class="hint-line">실제 지명이면 [찾기]로 위치를 고르거나 지도에서 직접 찍으세요. 가상의 장소는 [실제 장소 아님]으로 목록에서 접어 둡니다.</p>
@@ -363,9 +364,9 @@ lychee.plugin('places', api => {
     box.querySelector('.pm-cardwrap').innerHTML = cardHTML();
     box.querySelector('.pm-side').innerHTML = sideHTML();
     const sum = box.querySelector('.pm-sum');
-    if (sum) sum.textContent = st.threads.length || st.events.length ? `지도에 ${mapped.length}곳 · 장소가 있는 타래 ${st.threads.length}개${st.events.length ? ` · 사건 ${st.events.length}개` : ''}` : '';
+    if (sum) sum.textContent = st.threads.length || st.events.length ? `지도에 ${mapped.length}곳 · 장소가 있는 타래 ${st.threads.length}개${st.events.length ? ' · ' + countOf({ items: st.events }) : ''}` : '';
   }
-  /** 다른 플러그인(연표)이 'events' 칸으로 더하는 장소가 있는 사건. 하나가 실패해도 지도는 그대로 보입니다 */
+  /** 다른 플러그인(연표·일기장)이 'events' 칸으로 더하는 장소가 있는 사건. kind가 있으면 사건 대신 그 이름(일기)으로 보입니다. 하나가 실패해도 지도는 그대로 보입니다 */
   async function extraEvents(au) {
     if (typeof api.extensions !== 'function') return [];
     const got = await Promise.all(api.extensions('events').map(async x => {
@@ -451,7 +452,7 @@ lychee.plugin('places', api => {
       if (b.dataset.unpin) {
         const x = g(b.dataset.unpin);
         if (!x) return;
-        if (x.spot && !x.spot.none && !(await api.confirm(`‘${x.place}’을(를) 지도에서 뺄까요? 타래·사건의 장소 글자는 그대로이고, 다시 찾아 올릴 수 있습니다.`, '빼기'))) return;
+        if (x.spot && !x.spot.none && !(await api.confirm(`‘${x.place}’을(를) 지도에서 뺄까요? 타래·사건·일기의 장소 글자는 그대로이고, 다시 찾아 올릴 수 있습니다.`, '빼기'))) return;
         if (st.sel === x.key) st.sel = '';
         await save(x.place, null, x.spot && x.spot.none ? `‘${x.place}’을(를) 지도에 아직 없는 장소로 되돌렸습니다.` : `‘${x.place}’을(를) 지도에서 뺐습니다.`);
       }
