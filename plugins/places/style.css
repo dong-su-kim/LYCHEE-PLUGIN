@@ -84,6 +84,7 @@ html[data-scheme="dark"] .pm-map {
 .pm-thread { display: block; width: 100%; text-align: left; padding: 8px 10px; border-radius: calc(8px * var(--round, 1)); background: var(--sunk); }
 .pm-thread:hover { background: color-mix(in srgb, var(--accent) 10%, var(--sunk)); }
 .pm-thread b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.pm-kind { margin-left: 6px; padding: 0 6px; border-radius: calc(5px * var(--round, 1)); font-size: 0.7333rem; font-weight: 700; color: var(--muted); background: var(--surface); }
 .pm-thread small { display: block; margin-top: 1px; font-size: 0.8rem; color: var(--muted); }
 .pm-card-acts { display: flex; gap: 14px; margin-top: 8px; font-size: 0.8667rem; }
 

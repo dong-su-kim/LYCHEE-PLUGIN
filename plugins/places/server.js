@@ -1,5 +1,5 @@
 // 장소 보기 플러그인(서버)
-// 타래 첫 글의 장소(리치의 '장소·날짜')를 지도에 핀으로 모읍니다. 장소 글자가 실제로 어디인지는 멤버가 확인해서 정합니다
+// 타래 첫 글의 장소(리치의 '장소·날짜')와 연표 플러그인의 사건 장소를 지도에 핀으로 모읍니다. 장소 글자가 실제로 어디인지는 멤버가 확인해서 정합니다
 // (자동으로 찍으면 '라우에 저택 응접실' 같은 가상의 장소가 엉뚱한 곳에 찍히므로).
 // 지도는 Natural Earth(공개 자료)의 땅·국경·나라 이름·주요 도시를 이 파일에 담아(아래 GEO) 화면이 한 번 받아 그립니다.
 //  바깥 지도 그림(타일)을 받지 않아 가볍고, 색은 사이트 꾸미기를 따릅니다. 자료는 tools/places-geo.mjs가 만듭니다.
@@ -11,6 +11,7 @@ const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
 const UA = 'lychee-places/1.0 (+https://github.com/dong-su-kim/LYCHEE-PLUGIN)';
 const CACHE_MS = 30 * 24 * 3600 * 1000;
 const GAP_MS = 1100;
+const EXTRA_MAX = 1000;
 
 function line(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max); }
 /** 같은 장소로 볼 글자(띄어쓰기·대소문자 무시) */
@@ -59,25 +60,31 @@ export default {
     /**
      * 그 구분(또는 'all')에서 장소가 있는 타래와, 장소마다 정한 위치.
      * threads: [{ postId, au, title, place, era, year, month, day, members, excerpt, at, key }], spots: { 키: { lat, lon, label } 또는 { none: true } }
+     * extra: 화면이 다른 플러그인(연표)에서 받은 장소 글자들. extraKeys: 그 순서대로의 장소 키
      */
-    async list(ctx, au) {
+    async list(ctx, au, extra) {
       au = await auArg(ctx, au);
       const all = typeof ctx.threadEvents === 'function' ? await ctx.threadEvents(au, { places: true }) : [];
       const threads = all.filter(t => line(t.place, 80));
       const keys = {};
-      for (const t of threads) {
-        const n = normPlace(t.place);
-        if (!keys[n]) keys[n] = await placeKey(t.place);
-        t.key = keys[n];
-      }
-      const got = await ctx.kv.getMany(Object.values(keys));
+      const keyFor = async place => {
+        const n = normPlace(place);
+        if (!keys[n]) keys[n] = await placeKey(place);
+        return keys[n];
+      };
+      for (const t of threads) t.key = await keyFor(t.place);
+      const extraKeys = [];
+      for (const p of (Array.isArray(extra) ? extra : []).slice(0, EXTRA_MAX)) extraKeys.push(normPlace(p) ? await keyFor(p) : '');
+      // D1은 질의 하나에 값을 100개까지만 받으므로 나눠서
+      const spotKeys = Object.values(keys), got = {};
+      for (let i = 0; i < spotKeys.length; i += 90) Object.assign(got, await ctx.kv.getMany(spotKeys.slice(i, i + 90)));
       const spots = {};
       Object.keys(got).forEach(k => {
         const v = got[k];
         if (!v) return;
         spots[k] = v.none ? { none: true } : { lat: v.lat, lon: v.lon, label: v.label || '' };
       });
-      return { threads, spots, old: typeof ctx.threadEvents !== 'function' };
+      return { threads, spots, extraKeys, old: typeof ctx.threadEvents !== 'function' };
     },
     /** 지도 자료(화면이 이 기기에 저장해 두고 판 번호 v가 바뀔 때만 다시 받음) */
     geo() { return GEO; },
@@ -103,7 +110,7 @@ export default {
     },
     /**
      * 장소의 위치 정하기(멤버 누구나). spot: { lat, lon, label } · 'none'(실제 장소 아님) · null(정한 것 지우기)
-     * 같은 장소 글자를 쓴 타래 모두에 적용됩니다
+     * 같은 장소 글자를 쓴 타래·사건 모두에 적용됩니다
      */
     async pin(ctx, place, spot) {
       const p = line(place, 80);
