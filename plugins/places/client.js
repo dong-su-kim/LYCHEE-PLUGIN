@@ -1,7 +1,7 @@
 // 장소 보기 플러그인(화면)
-// [더보기]·왼쪽 메뉴의 '장소 보기', 또는 구분 화면의 구분 칸에서 엽니다. 타래 첫 글의 장소를 지도에 핀으로 모읍니다.
+// [더보기]·왼쪽 메뉴의 '장소 보기', 또는 구분 화면의 구분 칸에서 엽니다. 타래 첫 글의 장소와 연표 플러그인의 사건 장소를 지도에 핀으로 모읍니다.
 // - 장소 글자가 실제로 어디인지는 멤버가 정합니다: [찾기](OpenStreetMap에서 찾아 후보 중 고름), [지도에서 찍기], [실제 장소 아님]
-// - 같은 장소 글자를 쓴 타래는 한 핀에 모입니다. 핀을 누르면 그 장소의 타래 목록, 누르면 타래로
+// - 같은 장소 글자를 쓴 타래·사건은 한 핀에 모입니다. 핀을 누르면 그 장소의 목록, 누르면 타래나 연표의 사건으로
 // - 지도는 Natural Earth(공개 자료)의 땅·국경·나라 이름·주요 도시를 서버에서 한 번 받아(이 기기에 저장) SVG로 그립니다.
 //   바깥 지도 그림(타일)을 받지 않아 가볍고, 색은 사이트 꾸미기(--bg·--surface·--ink·--accent …)를 따릅니다
 lychee.plugin('places', api => {
@@ -9,7 +9,7 @@ lychee.plugin('places', api => {
   const HOME = { lat: 36.4, lon: 127.9, z: 5.6 }; // 핀이 없을 때: 한반도
   const GEO_V = 1; // 지도 자료 판(서버 GEO.v와 같게. tools/places-geo.mjs가 맞춤)
   const MAXZ = 8;
-  const st = { au: 'all', threads: [], spots: {}, sel: '', pick: null, map: null, box: null, open: { none: false } };
+  const st = { au: 'all', threads: [], events: [], spots: {}, sel: '', pick: null, map: null, box: null, open: { none: false } };
 
   // ── 작은 지도(웹 메르카토르, SVG) ──
   const T = 256;
@@ -208,7 +208,7 @@ lychee.plugin('places', api => {
         b.type = 'button';
         b.className = 'pm-pin' + (x.sel ? ' is-sel' : '');
         b.dataset.key = x.key;
-        b.setAttribute('aria-label', `${x.place}: 타래 ${x.n}개`);
+        b.setAttribute('aria-label', `${x.place}: ${x.count}`);
         b.title = x.place;
         b.innerHTML = `<span>${x.n > 1 ? x.n : ''}</span>`;
         pl.appendChild(b);
@@ -300,25 +300,29 @@ lychee.plugin('places', api => {
   }
 
   // ── 자료 ──
-  /** 장소별로 묶기: [{ key, place, threads, spot }] */
+  /** 장소별로 묶기: [{ key, place, items, spot }]. items: 타래와 연표의 사건(ev가 있음) */
   function places() {
     const by = new Map();
-    st.threads.forEach(t => {
-      if (!by.has(t.key)) by.set(t.key, { key: t.key, place: t.place, threads: [], spot: st.spots[t.key] || null });
-      by.get(t.key).threads.push(t);
+    st.threads.concat(st.events).forEach(t => {
+      if (!by.has(t.key)) by.set(t.key, { key: t.key, place: t.place, items: [], spot: st.spots[t.key] || null });
+      by.get(t.key).items.push(t);
     });
     const list = [...by.values()];
-    list.forEach(g => g.threads.sort((a, b) => (b.at || 0) - (a.at || 0)));
+    list.forEach(g => g.items.sort((a, b) => (b.at || 0) - (a.at || 0)));
     return list.sort((a, b) => a.place.localeCompare(b.place, 'ko'));
   }
+  const countOf = g => {
+    const ev = g.items.filter(t => t.ev).length, th = g.items.length - ev;
+    return [th ? `타래 ${th}개` : '', ev ? `사건 ${ev}개` : ''].filter(Boolean).join(' · ');
+  };
   const onMap = () => places().filter(g => g.spot && !g.spot.none);
   const whenOf = t => (t.year == null ? '' : `${t.era ? t.era + ' ' : ''}${t.year}년${t.month ? ` ${t.month}월` : ''}${t.month && t.day ? ` ${t.day}일` : ''}`);
   const titleOf = t => t.title || t.excerpt || '(제목 없는 타래)';
   const PIN = '<svg class="pm-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 
-  function threadsHTML(g) {
-    return `<ul class="pm-threads">${g.threads.map(t => `<li><button type="button" class="pm-thread" data-open="${Number(t.postId)}">
-      <b>${esc(titleOf(t))}</b>
+  function itemsHTML(g) {
+    return `<ul class="pm-threads">${g.items.map(t => `<li><button type="button" class="pm-thread" ${t.ev ? `data-event="${esc(t.ev)}"` : `data-open="${Number(t.postId)}"`}>
+      <b>${esc(titleOf(t))}${t.ev ? '<span class="pm-kind">연표</span>' : ''}</b>
       <small>${[whenOf(t), st.au === 'all' ? api.auName(t.au) : '', t.members && t.members.length ? t.members.map(id => api.persona(id, t.au).displayName).join(', ') : ''].filter(Boolean).map(esc).join(' · ')}</small>
     </button></li>`).join('')}</ul>`;
   }
@@ -328,7 +332,7 @@ lychee.plugin('places', api => {
     return `<div class="pm-card" role="region" aria-label="${esc(g.place)}">
       <div class="pm-card-head"><h3>${PIN}${esc(g.place)}</h3><button type="button" class="pm-x" data-x="unsel" aria-label="닫기">×</button></div>
       ${g.spot.label ? `<p class="pm-label">${esc(g.spot.label)}</p>` : ''}
-      ${threadsHTML(g)}
+      ${itemsHTML(g)}
       <div class="pm-card-acts"><button type="button" class="link-btn" data-find="${esc(g.key)}">위치 바꾸기</button><button type="button" class="link-btn" data-unpin="${esc(g.key)}">지도에서 빼기</button></div>
     </div>`;
   }
@@ -338,32 +342,45 @@ lychee.plugin('places', api => {
     const todo = all.filter(g => !g.spot);
     const none = all.filter(g => g.spot && g.spot.none);
     if (!all.length) {
-      return api.emptyHTML('장소가 있는 타래가 없습니다.', '새 타래를 쓸 때 [장소·날짜]에 장소를 적으면 이곳에 모입니다. 실제 지명이면 지도에 올릴 수 있습니다.');
+      return api.emptyHTML('장소가 있는 타래나 사건이 없습니다.', '새 타래를 쓸 때 [장소·날짜]에 장소를 적거나 연표의 사건에 장소를 넣으면 이곳에 모입니다. 실제 지명이면 지도에 올릴 수 있습니다.');
     }
     return `${todo.length ? `<section class="pm-sec"><h3>지도에 아직 없는 장소 <small>${todo.length}</small></h3>
         <p class="hint-line">실제 지명이면 [찾기]로 위치를 고르거나 지도에서 직접 찍으세요. 가상의 장소는 [실제 장소 아님]으로 목록에서 접어 둡니다.</p>
-        <ul class="pm-list">${todo.map(g => `<li class="pm-row"><div class="pm-row-main"><b>${esc(g.place)}</b><small>타래 ${g.threads.length}개 · ${esc(titleOf(g.threads[0]))}</small></div>
+        <ul class="pm-list">${todo.map(g => `<li class="pm-row"><div class="pm-row-main"><b>${esc(g.place)}</b><small>${countOf(g)} · ${esc(titleOf(g.items[0]))}</small></div>
           <div class="pm-row-acts"><button type="button" class="btn pm-small" data-find="${esc(g.key)}">찾기</button><button type="button" class="link-btn" data-pick="${esc(g.key)}">지도에서 찍기</button><button type="button" class="link-btn" data-none="${esc(g.key)}">실제 장소 아님</button></div></li>`).join('')}</ul></section>` : ''}
       ${mapped.length ? `<section class="pm-sec"><h3>지도에 있는 장소 <small>${mapped.length}</small></h3>
-        <ul class="pm-list">${mapped.map(g => `<li class="pm-row${g.key === st.sel ? ' is-sel' : ''}"><button type="button" class="pm-row-main pm-go" data-go="${esc(g.key)}"><b>${PIN}${esc(g.place)}</b><small>타래 ${g.threads.length}개${g.spot.label ? ' · ' + esc(g.spot.label) : ''}</small></button></li>`).join('')}</ul></section>` : ''}
+        <ul class="pm-list">${mapped.map(g => `<li class="pm-row${g.key === st.sel ? ' is-sel' : ''}"><button type="button" class="pm-row-main pm-go" data-go="${esc(g.key)}"><b>${PIN}${esc(g.place)}</b><small>${countOf(g)}${g.spot.label ? ' · ' + esc(g.spot.label) : ''}</small></button></li>`).join('')}</ul></section>` : ''}
       ${none.length ? `<details class="pm-sec pm-none"${st.open.none ? ' open' : ''}><summary>실제 장소가 아닌 것 <small>${none.length}</small></summary>
-        <ul class="pm-list">${none.map(g => `<li class="pm-row"><div class="pm-row-main"><b>${esc(g.place)}</b><small>타래 ${g.threads.length}개</small></div>
+        <ul class="pm-list">${none.map(g => `<li class="pm-row"><div class="pm-row-main"><b>${esc(g.place)}</b><small>${countOf(g)}</small></div>
           <div class="pm-row-acts"><button type="button" class="link-btn" data-unpin="${esc(g.key)}">되돌리기</button></div></li>`).join('')}</ul></details>` : ''}`;
   }
   function paint(fit) {
     const box = st.box;
     if (!box || !box.isConnected) return;
     const mapped = onMap();
-    st.map.setMarkers(mapped.map(g => ({ key: g.key, place: g.place, n: g.threads.length, lat: g.spot.lat, lon: g.spot.lon, sel: g.key === st.sel })));
+    st.map.setMarkers(mapped.map(g => ({ key: g.key, place: g.place, n: g.items.length, count: countOf(g), lat: g.spot.lat, lon: g.spot.lon, sel: g.key === st.sel })));
     if (fit) st.map.fit(mapped.map(g => g.spot));
     box.querySelector('.pm-cardwrap').innerHTML = cardHTML();
     box.querySelector('.pm-side').innerHTML = sideHTML();
     const sum = box.querySelector('.pm-sum');
-    if (sum) sum.textContent = st.threads.length ? `지도에 ${mapped.length}곳 · 장소가 있는 타래 ${st.threads.length}개` : '';
+    if (sum) sum.textContent = st.threads.length || st.events.length ? `지도에 ${mapped.length}곳 · 장소가 있는 타래 ${st.threads.length}개${st.events.length ? ` · 사건 ${st.events.length}개` : ''}` : '';
+  }
+  /** 다른 플러그인(연표)이 'events' 칸으로 더하는 장소가 있는 사건. 하나가 실패해도 지도는 그대로 보입니다 */
+  async function extraEvents(au) {
+    if (typeof api.extensions !== 'function') return [];
+    const got = await Promise.all(api.extensions('events').map(async x => {
+      try { return await x.hook.load({ au }); } catch (e) { console.warn('장소 보기: 사건을 받지 못했습니다(' + x.id + ')', e); return []; }
+    }));
+    return got.flat().filter(e => e && String(e.place || '').trim());
   }
   async function fetchList() {
-    const r = await api.call('list', st.au);
+    const au = st.au;
+    const evs = await extraEvents(au);
+    const names = [...new Set(evs.map(e => e.place))];
+    const r = await api.call('list', au, names);
+    const keyOf = new Map(names.map((n, i) => [n, (r.extraKeys || [])[i]]));
     st.threads = r.threads || [];
+    st.events = evs.map((e, i) => Object.assign({}, e, { ev: 'e' + i, key: keyOf.get(e.place) })).filter(e => e.key);
     st.spots = r.spots || {};
     st.old = !!r.old;
   }
@@ -419,6 +436,7 @@ lychee.plugin('places', api => {
         if (st.sel) { const c = box.querySelector('.pm-card'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
         return;
       }
+      if (b.dataset.event) { const x = st.events.find(y => y.ev === b.dataset.event); if (x && typeof x.open === 'function') x.open(); return; }
       if (b.dataset.open) { api.openPost(Number(b.dataset.open)); return; }
       if (b.dataset.x === 'unsel') { st.sel = ''; paint(false); return; }
       if (b.dataset.find) { const x = g(b.dataset.find); if (x) openFind(x); return; }
@@ -433,7 +451,7 @@ lychee.plugin('places', api => {
       if (b.dataset.unpin) {
         const x = g(b.dataset.unpin);
         if (!x) return;
-        if (x.spot && !x.spot.none && !(await api.confirm(`‘${x.place}’을(를) 지도에서 뺄까요? 타래의 장소 글자는 그대로이고, 다시 찾아 올릴 수 있습니다.`, '빼기'))) return;
+        if (x.spot && !x.spot.none && !(await api.confirm(`‘${x.place}’을(를) 지도에서 뺄까요? 타래·사건의 장소 글자는 그대로이고, 다시 찾아 올릴 수 있습니다.`, '빼기'))) return;
         if (st.sel === x.key) st.sel = '';
         await save(x.place, null, x.spot && x.spot.none ? `‘${x.place}’을(를) 지도에 아직 없는 장소로 되돌렸습니다.` : `‘${x.place}’을(를) 지도에서 뺐습니다.`);
       }
@@ -517,7 +535,7 @@ lychee.plugin('places', api => {
   }
 
   return {
-    menu: [{ page: 'map', label: '장소 보기', icon: 'pin', desc: '타래의 장소를 지도에' }],
+    menu: [{ page: 'map', label: '장소 보기', icon: 'pin', desc: '타래와 연표의 장소를 지도에' }],
     auLinks: [{ page: 'map', label: '장소 보기' }],
     pages: {
       map: {

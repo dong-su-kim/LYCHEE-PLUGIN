@@ -42,3 +42,4 @@
 .tl-pin { width: 14px; height: 14px; flex: none; }
 .tl-excerpt { margin: 4px 0 0; font-size: 0.8667rem; color: var(--muted); }
 .tl-ev.is-thread .tl-dot { background: var(--accent); }
+.tl-ev.is-focus .tl-main { border-radius: calc(8px * var(--round, 1)); background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 12%, transparent); }

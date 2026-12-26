@@ -2,6 +2,7 @@
 // [더보기]·왼쪽 메뉴의 '연표', 또는 구분 화면의 구분 칸에서 엽니다. 구분마다 연표가 따로 있습니다.
 // 연도(숫자)·월·일로 정렬하고, 연도 앞에는 구분의 기본 수식어(예: 제국력) 또는 사건마다 정한 수식어를 붙입니다.
 // 타래 첫 글에 장소·날짜(연도)를 넣으면 그 타래도 사건으로 보입니다(관련 멤버는 타래에 글을 쓴 멤버, 고치면 그 글의 장소·날짜가 바뀜).
+// 사건에도 장소를 넣을 수 있고, 비워 두면 관련 글이 든 타래의 장소를 씁니다. 장소가 있는 사건은 장소 보기 플러그인의 지도에도 올라갑니다(extends.places).
 
 lychee.plugin('timeline', api => {
   const esc = api.esc;
@@ -16,6 +17,8 @@ lychee.plugin('timeline', api => {
   });
   const allEntries = () => st.entries.concat(st.threads.map(threadEntry));
 
+  /** 직접 적은 장소, 없으면 관련 글이 든 타래의 장소 */
+  const placeOf = e => e.place || e.postPlace || '';
   const eraOf = e => e.era || st.era;
   const whenLabel = e => `${eraOf(e) ? eraOf(e) + ' ' : ''}${e.year}년${e.month ? ` ${e.month}월` : ''}${e.month && e.day ? ` ${e.day}일` : ''}`;
   const yearLabel = e => `${eraOf(e) ? eraOf(e) + ' ' : ''}${e.year}년`;
@@ -36,7 +39,7 @@ lychee.plugin('timeline', api => {
       <div class="tl-main">
         <p class="tl-when">${esc(whenLabel(e))}${e.thread ? '<span class="tl-kind">타래</span>' : ''}</p>
         <h4 class="tl-title">${esc(e.title)}</h4>
-        ${e.place ? `<p class="tl-place">${PIN}${esc(e.place)}</p>` : ''}
+        ${placeOf(e) ? `<p class="tl-place">${PIN}${esc(placeOf(e))}</p>` : ''}
         ${e.subtitle ? `<p class="tl-sub">${esc(e.subtitle)}</p>` : ''}
         ${e.thread && e.ownTitle && e.excerpt ? `<p class="tl-excerpt">${esc(e.excerpt)}</p>` : ''}
         ${e.content ? `<div class="tl-text">${api.renderText(e.content)}</div>` : ''}
@@ -72,7 +75,18 @@ lychee.plugin('timeline', api => {
     st.era = r.era || '';
     st.entries = r.entries || [];
     st.threads = r.threads || [];
+    const focus = params.id && allEntries().find(e => e.id === String(params.id));
+    if (focus) st.filter = 'all'; // 거르기에 가려지지 않게
     draw(box, aus);
+    if (focus) showEntry(box, focus.id);
+  }
+  /** 장소 보기의 지도에서 온 사건: 그 자리로 옮겨 잠깐 강조 */
+  function showEntry(box, id) {
+    const el = [...box.querySelectorAll('.tl-ev')].find(x => x.dataset.ev === id);
+    if (!el) return;
+    el.classList.add('is-focus');
+    requestAnimationFrame(() => el.scrollIntoView({ block: 'center' }));
+    setTimeout(() => el.classList.remove('is-focus'), 2400);
   }
   function draw(box, aus) {
     aus = aus || api.aus();
@@ -119,7 +133,7 @@ lychee.plugin('timeline', api => {
   }
 
   function openEdit(box, ev) {
-    const d = ev || { era: '', year: '', month: 0, day: 0, title: '', subtitle: '', content: '', members: [], postId: 0 };
+    const d = ev || { era: '', year: '', month: 0, day: 0, title: '', place: '', subtitle: '', content: '', members: [], postId: 0 };
     const months = ['없음'].concat(Array.from({ length: 12 }, (_, i) => `${i + 1}월`));
     const days = ['없음'].concat(Array.from({ length: 31 }, (_, i) => `${i + 1}일`));
     api.openModal(api.modalHead(ev ? '사건 수정' : '사건 추가') + `<form class="stack tl-form" novalidate>
@@ -130,6 +144,7 @@ lychee.plugin('timeline', api => {
         <label>일 <select name="day">${days.map((m, i) => `<option value="${i}"${Number(d.day) === i ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
       </div>
       <label>제목 <input name="title" maxlength="60" value="${esc(d.title)}"></label>
+      <label>장소 <small>선택. 비우면 관련 글이 있는 타래의 장소를 씁니다</small><input name="place" maxlength="40" value="${esc(d.place || '')}" placeholder="${esc(d.postPlace || '')}"></label>
       <label>소제목 <small>선택</small><input name="subtitle" maxlength="80" value="${esc(d.subtitle || '')}"></label>
       <label>내용 <small>선택. 글처럼 **굵게**, __기울임__을 쓸 수 있습니다</small><textarea class="field" name="content" rows="5" maxlength="3000">${esc(d.content || '')}</textarea></label>
       <label>관련 글 <small>선택. 글의 주소(공유 링크)나 번호를 넣으면 ‘글 보기’로 열 수 있습니다</small><input name="post" value="${d.postId ? esc(String(d.postId)) : ''}" placeholder="예: https://…/#/post/123" spellcheck="false" autocomplete="off"></label>
@@ -160,7 +175,7 @@ lychee.plugin('timeline', api => {
         try {
           await api.call('save', st.au, {
             id: ev ? ev.id : '', era: el.era.value, year: Number(el.year.value), month: Number(el.month.value), day: Number(el.day.value), postId,
-            title: el.title.value, subtitle: el.subtitle.value, content: el.content.value,
+            title: el.title.value, place: el.place.value, subtitle: el.subtitle.value, content: el.content.value,
             members: Array.from(f.querySelectorAll('input[name=m]:checked')).map(x => Number(x.value)),
           });
           api.closeModal();
@@ -182,6 +197,11 @@ lychee.plugin('timeline', api => {
     if (typeof api.openPost === 'function') api.openPost(id); else location.hash = '#/post/' + id;
   }
 
+  /** 타래 첫 글의 장소·날짜를 바꾸고, 열려 있는 연표와 지도에 알림 */
+  async function setThreadEvent(postId, ev) {
+    await api.setPostEvent(postId, ev);
+    await api.call('touched').catch(() => {}); // 글은 이미 바뀌었으므로 알리지 못해도 그대로
+  }
   /** 타래 사건 고치기: 그 타래 첫 글의 장소·날짜가 바뀝니다(관련 멤버는 타래에 글을 쓴 멤버로 저절로) */
   function openThreadEdit(box, e) {
     const months = ['없음'].concat(Array.from({ length: 12 }, (_, i) => `${i + 1}월`));
@@ -204,7 +224,7 @@ lychee.plugin('timeline', api => {
       f.querySelector('[data-x="open"]').addEventListener('click', () => { api.closeModal(); openPost(e.postId); });
       f.querySelector('[data-x="del"]').addEventListener('click', async () => {
         if (!(await api.confirm('이 타래를 연표에서 뺄까요? 타래 첫 글의 장소·날짜도 함께 지워집니다.', '빼기'))) return;
-        try { await api.setPostEvent(e.postId, false); api.toast('연표에서 뺐습니다.'); await load(box, { au: st.au }); } catch (ex) { api.toast(api.errMsg(ex)); }
+        try { await setThreadEvent(e.postId, false); api.toast('연표에서 뺐습니다.'); await load(box, { au: st.au }); } catch (ex) { api.toast(api.errMsg(ex)); }
       });
       f.addEventListener('submit', async ev => {
         ev.preventDefault();
@@ -216,7 +236,7 @@ lychee.plugin('timeline', api => {
         if (Number(el.day.value) && !Number(el.month.value)) { err.textContent = '일을 적으려면 월도 골라 주세요.'; el.month.focus(); return; }
         btn.disabled = true;
         try {
-          await api.setPostEvent(e.postId, { title: el.title.value, place: el.place.value, era: el.era.value, year: Number(el.year.value), month: Number(el.month.value), day: Number(el.day.value) });
+          await setThreadEvent(e.postId, { title: el.title.value, place: el.place.value, era: el.era.value, year: Number(el.year.value), month: Number(el.month.value), day: Number(el.day.value) });
           api.closeModal();
           api.toast('타래 사건을 수정했습니다.');
           await load(box, { au: st.au });
@@ -228,11 +248,17 @@ lychee.plugin('timeline', api => {
   return {
     menu: [{ page: 'list', label: '연표', icon: 'timeline', desc: '구분마다 연도·월 순서의 사건' }],
     auLinks: [{ page: 'list', label: '연표' }],
+    // 장소 보기 플러그인이 있으면 그 지도에 장소가 있는 사건을 더합니다(없어도 연표는 그대로 동작)
+    extends: {
+      places: {
+        events: { load: async ({ au }) => (await api.call('placed', au)).map(e => Object.assign(e, { open: () => api.go('list', { au: e.au, id: e.id }) })) },
+      },
+    },
     pages: {
       list: {
         title: () => '연표',
         render: (box, params) => load(box, params),
-        refresh: (box, params) => load(box, params),
+        refresh: (box, params) => load(box, { au: params.au }),
       },
     },
   };
