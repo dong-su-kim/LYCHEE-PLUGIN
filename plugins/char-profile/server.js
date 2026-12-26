@@ -3,6 +3,7 @@
 // 값은 글처럼 암호화해 저장됩니다.
 const MAX_PAGES = 100;
 const MAX_ROWS = 30;
+const MAX_TEXT = 10000;
 const ID_RE = /^[a-z0-9]{4,20}$/;
 
 function line(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max); }
@@ -22,7 +23,7 @@ export function cleanCard(x) {
     .filter(r => r.k || r.v);
   if (rows.length > MAX_ROWS) throw new Error(`표는 ${MAX_ROWS}줄까지 넣을 수 있습니다.`);
   if (rows.some(r => !r.k)) throw new Error('표의 항목 이름을 입력해 주세요.');
-  return { image: imageUrl(x.image), text: text(x.text, 3000), rows };
+  return { image: imageUrl(x.image), text: text(x.text, MAX_TEXT), rows };
 }
 async function auArg(ctx, au) {
   au = Number(au);
@@ -34,12 +35,13 @@ const pageKey = (au, id) => 'p:' + au + ':x:' + id;
 
 export default {
   api: {
-    /** 그 구분의 멤버 카드와 별도 페이지 */
+    /** 그 구분의 멤버 카드와 별도 페이지. 목록에는 소개 글의 첫 부분만 보이므로 200자까지만 보냄 */
     async list(ctx, au) {
       au = await auArg(ctx, au);
       const mKeys = ctx.users.map(u => memberKey(au, u.id));
       const pKeys = await ctx.kv.list('p:' + au + ':x:');
       const got = await ctx.kv.getMany(mKeys.concat(pKeys));
+      for (const k of Object.keys(got)) if (got[k] && got[k].text) got[k].text = got[k].text.slice(0, 200);
       const members = {};
       ctx.users.forEach(u => { const c = got[memberKey(au, u.id)]; if (c) members[u.id] = c; });
       return { members, pages: pKeys.map(k => got[k]).filter(Boolean).sort((a, b) => (a.at || 0) - (b.at || 0)) };

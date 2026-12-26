@@ -1,8 +1,11 @@
 // 프로필 확장판 플러그인(서버)
 // 간단 프로필의 소개 페이지에 붙는 칸: 테마곡, 제목 붙은 글 칸, 스테이터스.
 // 저장: e:<구분>:u:<사람 번호>(멤버 소개, 본인만 고침), e:<구분>:x:<페이지 id>(별도 페이지, 누구나 고침). 값은 글처럼 암호화해 저장됩니다.
+// 저장소의 값 하나는 32KB까지라, 글 칸이 길면 s:<구분>:<u|x>:<사람·페이지>:<저장 id>:<번호>에 나누어 두고 e:에는 그 이름들(parts)만 적습니다.
 const MAX_SECTIONS = 10;
 const MAX_STATS = 10;
+const MAX_BODY = 10000;
+const PART_MAX = 30000; // 나누어 둘 때 값 하나의 길이(JSON 글자 수)
 const PAGE_RE = /^[a-z0-9]{4,20}$/;
 const YT_RE = /^[A-Za-z0-9_-]{11}$/;
 
@@ -45,7 +48,7 @@ export function cleanPlus(x) {
     if (!y) throw new Error('유튜브 영상 주소를 확인해 주세요(youtube.com 또는 youtu.be 주소).');
     song = { id: y.id, start: s.start != null && !s.url ? parseStart(s.start) : y.start, title: line(s.title, 60), artist: line(s.artist, 40) };
   }
-  const sections = (Array.isArray(x.sections) ? x.sections : []).map(c => ({ t: line(c && c.t, 20), b: text(c && c.b, 3000) })).filter(c => c.t || c.b);
+  const sections = (Array.isArray(x.sections) ? x.sections : []).map(c => ({ t: line(c && c.t, 20), b: text(c && c.b, MAX_BODY) })).filter(c => c.t || c.b);
   if (sections.length > MAX_SECTIONS) throw new Error(`글 칸은 ${MAX_SECTIONS}개까지 만들 수 있습니다.`);
   if (sections.some(c => !c.t)) throw new Error('글 칸의 제목을 입력해 주세요.');
   let stats = null;
@@ -76,20 +79,59 @@ async function keyOf(ctx, au, kind, key, writing) {
   throw new Error('어느 소개인지 알 수 없습니다.');
 }
 
+/** 글 칸들을 값 하나에 들어가는 묶음으로 나눔(순서 그대로) */
+export function splitSections(sections) {
+  const out = [];
+  let size = 0;
+  for (const c of sections) {
+    const n = JSON.stringify(c).length + 1;
+    if (!out.length || size + n > PART_MAX) { out.push([]); size = 2; }
+    out[out.length - 1].push(c);
+    size += n;
+  }
+  return out;
+}
+const partPrefix = k => 's:' + k.slice(2) + ':';
+/** 저장된 값 → { song, sections, stats }. 나누어 둔 글 칸을 다시 합침 */
+async function readPlus(ctx, k) {
+  // 읽는 사이에 상대가 저장하면 옛 묶음이 지워지므로 처음부터 한 번 더 읽음
+  for (let i = 0; i < 2; i++) {
+    const v = await ctx.kv.get(k);
+    if (!v || !v.parts) return v || null;
+    const got = await ctx.kv.getMany(v.parts);
+    if (v.parts.every(p => got[p])) return { song: v.song, sections: v.parts.flatMap(p => got[p]), stats: v.stats };
+  }
+  throw new Error('글 칸을 불러오지 못했습니다. 다시 시도해 주세요.');
+}
+async function writePlus(ctx, k, v) {
+  const old = await ctx.kv.list(partPrefix(k));
+  if (!v) await ctx.kv.del(k);
+  else if (JSON.stringify(v).length <= PART_MAX) await ctx.kv.put(k, v);
+  else {
+    // 새 묶음을 모두 쓴 뒤에 e:를 바꾸고 옛 묶음을 지움(중간에 멈춰도 전에 저장한 글이 남음)
+    const id = ctx.now().toString(36) + ctx.randInt(46656).toString(36);
+    const groups = splitSections(v.sections);
+    const parts = groups.map((g, i) => partPrefix(k) + id + ':' + i);
+    for (let i = 0; i < groups.length; i++) await ctx.kv.put(parts[i], groups[i]);
+    await ctx.kv.put(k, { song: v.song, stats: v.stats, parts });
+  }
+  for (const p of old) await ctx.kv.del(p);
+}
+
 export default {
   api: {
-    async get(ctx, au, kind, key) { return (await ctx.kv.get(await keyOf(ctx, au, kind, key, false))) || null; },
+    async get(ctx, au, kind, key) { return readPlus(ctx, await keyOf(ctx, au, kind, key, false)); },
     async save(ctx, au, kind, key, data) {
       const k = await keyOf(ctx, au, kind, key, true);
       const v = cleanPlus(data);
-      if (v) await ctx.kv.put(k, v); else await ctx.kv.del(k);
+      await writePlus(ctx, k, v);
       await ctx.touch();
       return v;
     },
     /** 간단 프로필에서 별도 페이지를 지웠을 때 */
     async remove(ctx, au, kind, key) {
       if (kind !== 'page') throw new Error('별도 페이지만 지울 수 있습니다.');
-      await ctx.kv.del(await keyOf(ctx, au, kind, key, true));
+      await writePlus(ctx, await keyOf(ctx, au, kind, key, true), null);
       await ctx.touch();
       return true;
     },
