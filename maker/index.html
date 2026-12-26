@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>게임팩 제작</title>
+<meta name="claude:search" content="리치 게임팩 제작 도구. 장면, 선택지, 주사위 판정, 값, 규칙을 화면에서 고치고 흐름도로 보고 바로 시험한 뒤 플러그인 폴더(zip)나 pack.json으로 내려받는다. 분기형 이야기 게임 편집기.">
+<meta name="description" content="리치 게임팩을 화면에서 만들고 시험하고 플러그인 폴더로 내려받습니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top"></header>
+<nav id="tabs" aria-label="화면"></nav>
+<div id="work">
+  <main id="main"><p class="hint">불러오는 중…</p></main>
+  <aside id="play" aria-label="놀아 보기"></aside>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p class="hint">자바스크립트를 켜야 쓸 수 있습니다.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

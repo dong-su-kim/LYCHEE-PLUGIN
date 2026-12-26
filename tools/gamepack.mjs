@@ -16,6 +16,7 @@ import readline from 'node:readline';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as E from '../gamepack/engine.js';
+import { buildFiles, testEnv, walk } from '../gamepack/kit.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GP = path.join(ROOT, 'gamepack');
@@ -63,15 +64,14 @@ function cmdNew() {
 }
 
 // ───── play ─────
-const envFor = (rng, n) => ({ who: '시험', uid: 1, au: 0, rootId: 1, postId: 100 + n, now: Date.now(), rng });
 async function cmdPlay() {
   const dir = dirOf(target);
   const pack = readPack(dir);
   if (report(pack, dir, true).errors.length) die('오류를 먼저 고쳐 주세요(check).');
   const seed = opt('seed');
   const rng = seed != null && seed !== true ? E.seededRng(Number(seed)) : (n => Math.floor(Math.random() * n));
-  const walk = opt('walk');
-  if (walk) return walkMany(pack, Number(walk === true ? 200 : walk), rng);
+  const times = opt('walk');
+  if (times) return walkMany(pack, Number(times === true ? 200 : times), rng);
   let session = null, n = 0;
   const step = line => {
     const raw = String(line).trim();
@@ -80,7 +80,7 @@ async function cmdPlay() {
     if (raw === '값') { console.log(session ? JSON.stringify(session.vars) : '(시작 전)'); return true; }
     const m = E.commandPattern(pack.tag).exec(raw.startsWith('[') ? raw : `[${pack.tag} ${raw}]`);
     if (!m) { console.log(`(알 수 없는 명령: ${raw}. 시작·숫자·상태·다시·그만·값·끝)`); return true; }
-    const r = E.play(pack, session, E.parseCommand(m), envFor(rng, n++));
+    const r = E.play(pack, session, E.parseCommand(m), testEnv(rng, n++));
     if (r.changed) session = r.session;
     console.log('\n' + r.text.split('\n').map(x => '  ' + x).join('\n') + '\n');
     return true;
@@ -94,59 +94,22 @@ async function cmdPlay() {
   rl.close();
 }
 function walkMany(pack, times, rng) {
-  const ends = new Map(), stuck = new Map(), visits = new Map();
-  let long = 0;
-  const onEnter = sid => visits.set(sid, (visits.get(sid) || 0) + 1);
-  for (let t = 0; t < times; t++) {
-    let r = E.play(pack, null, { kind: 'start' }, Object.assign(envFor(rng, 0), { onEnter }));
-    let s = r.session, k = 0;
-    for (; k < 300 && s && !s.ended; k++) {
-      const list = E.offers(pack, s);
-      if (!list.length) { stuck.set(s.scene, (stuck.get(s.scene) || 0) + 1); break; }
-      r = E.play(pack, s, { kind: 'choose', n: list[rng(list.length)].n }, Object.assign(envFor(rng, k + 1), { onEnter }));
-      s = r.session;
-    }
-    if (s && s.ended) ends.set(s.ended.title, (ends.get(s.ended.title) || 0) + 1);
-    else if (k >= 300) long++;
-  }
+  const { ends, stuck, long, never } = walk(pack, times, rng);
   console.log(`아무렇게나 ${times}판:`);
-  [...ends].sort((a, b) => b[1] - a[1]).forEach(([k, v]) => console.log(`  결말 ‘${k}’ ${v}판 (${Math.round(100 * v / times)}%)`));
+  ends.forEach(([k, v]) => console.log(`  결말 ‘${k}’ ${v}판 (${Math.round(100 * v / times)}%)`));
   if (long) console.log(`  ! 300번 골라도 끝나지 않은 판 ${long}판`);
-  stuck.forEach((v, k) => console.log(`  × 장면 ‘${k}’에서 고를 것이 없어 멈춤 ${v}번`));
-  const never = Object.keys(pack.scenes).filter(id => !visits.has(id));
+  stuck.forEach(([k, v]) => console.log(`  × 장면 ‘${k}’에서 고를 것이 없어 멈춤 ${v}번`));
   if (never.length) console.log(`  ! 한 번도 들르지 않은 장면: ${never.join(', ')}`);
-  if (stuck.size) process.exitCode = 1;
+  if (stuck.length) process.exitCode = 1;
 }
 
 // ───── build ─────
-function engineSource() {
-  // 엔진 파일 머리의 설명은 빼고 넣습니다
-  const src = fs.readFileSync(path.join(GP, 'engine.js'), 'utf8');
-  return src.replace(/^(\/\/[^\n]*\n)+\n/, '').trim();
-}
 function build(dir, checkOnly) {
   const pack = readPack(dir);
   const r = report(pack, dir, checkOnly);
   if (r.errors.length) die(`${pack.id || path.basename(dir)}: 오류가 있어 만들지 않았습니다.`);
-  const meta = { id: pack.id, name: pack.name, tag: pack.tag };
-  const server = fs.readFileSync(path.join(GP, 'server.tpl.js'), 'utf8')
-    .replace('@@NAME@@', pack.name)
-    .replace('/*@@ENGINE@@*/', () => `// ───── 게임팩 엔진 ${E.ENGINE_VERSION} (gamepack/engine.js) ─────\n${engineSource()}\n// ───── 엔진 끝 ─────`)
-    .replace('/*@@PACK@@*/ null', () => JSON.stringify(pack, null, 2));
-  const client = fs.readFileSync(path.join(GP, 'client.js'), 'utf8')
-    .replace(/\/\*@@META@@\*\/ \{[^}]*\}/, () => JSON.stringify(meta));
-  const manifest = {
-    lychee: 1, id: pack.id, name: pack.name, version: pack.version, author: pack.author, description: pack.description,
-    ...(pack.homepage ? { homepage: pack.homepage } : {}),
-    kind: 'code', server: 'server.js', client: 'client.js', style: 'style.css', permissions: [],
-    gamepack: { engine: E.ENGINE_VERSION, tag: pack.tag },
-  };
-  const files = {
-    'server.js': server.endsWith('\n') ? server : server + '\n',
-    'client.js': client,
-    'style.css': fs.readFileSync(path.join(GP, 'style.css'), 'utf8'),
-    'plugin.json': JSON.stringify(manifest, null, 2) + '\n',
-  };
+  const read = f => fs.readFileSync(path.join(GP, f), 'utf8');
+  const files = buildFiles(pack, { engine: read('engine.js'), server: read('server.tpl.js'), client: read('client.js'), style: read('style.css') });
   if (checkOnly) {
     const stale = Object.keys(files).filter(f => !fs.existsSync(path.join(dir, f)) || fs.readFileSync(path.join(dir, f), 'utf8') !== files[f]);
     if (stale.length) { console.error(`× ${pack.id}: ${stale.join(', ')}이(가) pack.json·엔진과 다릅니다. node tools/gamepack.mjs build ${pack.id} 를 실행해 다시 만들어 주세요.`); return false; }
