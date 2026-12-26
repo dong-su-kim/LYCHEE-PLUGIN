@@ -55,6 +55,6 @@
       "sha256": { "plugin.json": "4a795371acc5f82331b2f1b1bf7ca13ed7a2b94f4d68dda54688316e4e9adb24", "client.js": "28a1ff92685750f340845f2ff4b33aa1146d9ed107d2dc761137036cc1e5b127", "style.css": "f65f4fe3c9f6fe19436405d857aae13a5476425d88fd3557da8038921720197b" } },
     { "id": "diary", "name": "일기장", "version": "1.0.0", "kind": "code", "author": "리치",
       "description": "구분별 프로필의 이름으로 일기를 씁니다. 일기마다 공개·비밀번호·비공개를 고르고, 작중 날짜와 장소, 관련 글을 넣습니다. 관련 글 아래에 일기 표시가 붙고, 장소가 있는 일기는 장소 보기의 지도에도 올라갑니다. 새 일기는 앱 알림으로 알립니다.", "path": "plugins/diary",
-      "sha256": { "plugin.json": "9b3975ec9f45a423f9f8f19c35a12fa7f2f6b29ec8dd796a7c1111a5fac647db", "server.js": "34c49181b151b43b48618007f21c0499059a6fce797e365da4e6a49f9ca6c6c3", "client.js": "80a46911c462efa29ba312e3bd7f5a8669a854bdf6346945fb7274bf23ff29e6", "style.css": "dccdc58ac2f812e64fa7aa071ee61ead783b212909c5572916fe788180922ae4" } }
+      "sha256": { "plugin.json": "9b3975ec9f45a423f9f8f19c35a12fa7f2f6b29ec8dd796a7c1111a5fac647db", "server.js": "34c49181b151b43b48618007f21c0499059a6fce797e365da4e6a49f9ca6c6c3", "client.js": "517b1964799ee830f35e1359b59cdeb74f522f162fa3caeb200f7e7b1699035b", "style.css": "7f768ba07e4a3cbb56e640f3e1068df2a53f6e1c89f83f472573070039198c63" } }
   ]
 }

@@ -7,32 +7,47 @@ lychee.plugin('diary', api => {
   const esc = api.esc;
   const BODY_MAX = 10000, LINKS = 5;
   const st = { au: 0, items: [], who: 'all', order: api.local.get('order') === 'story' ? 'story' : 'new' };
-  const svg = (cls, d) => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-  const LOCK_D = '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/>';
-  const PIN = svg('diary-ico', '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>');
-  const LOCK = svg('diary-ico', LOCK_D);
-  const BOOK = svg('diary-ico', '<path d="M6 3.5h11.5v17H6a1.5 1.5 0 01-1.5-1.5V5A1.5 1.5 0 016 3.5z"/><path d="M8.5 3.5v17M11.5 8h3.5"/>');
   const MODES = { open: '공개', pw: '비밀번호', secret: '비공개' };
   const meId = () => (api.me() || {}).id;
   const nameOf = d => api.persona(d.uid, d.au).displayName;
   const whenOf = d => (d.year == null ? '' : `${d.era ? d.era + ' ' : ''}${d.year}년${d.month ? ` ${d.month}월` : ''}${d.month && d.day ? ` ${d.day}일` : ''}`);
-  const modeTag = d => (d.mode === 'open' ? '' : `<span class="diary-tag">${LOCK}${MODES[d.mode]}</span>`);
-  const timeTag = ts => `<time data-ts="${Number(ts)}" title="${esc(api.fullTime(ts))}">${esc(api.relTime(ts))}</time>`;
+  const modeText = d => (d.mode === 'open' ? '' : `<span>${MODES[d.mode]}</span>`);
+  const placeOf = d => d.place || d.postPlace || '';
 
-  // ── 목록 ──
+  // ── 목록: 일기장의 차례처럼, 왼쪽에 날짜 · 오른쪽에 제목. 최신 순은 쓴 달, 작중 날짜 순은 작중 연도로 묶습니다 ──
   function sorted() {
     const list = st.items.filter(d => st.who === 'all' || d.uid === Number(st.who));
     if (st.order === 'new') return list.sort((a, b) => b.at - a.at);
     // 작중 날짜 순: 날짜가 없는 일기는 뒤에
     return list.sort((a, b) => ((a.year == null) - (b.year == null)) || ((a.year || 0) - (b.year || 0)) || (a.month - b.month) || (a.day - b.day) || (a.at - b.at));
   }
-  const cardHTML = d => `<button type="button" class="diary-card" data-read="${esc(d.id)}">
-      <span class="diary-by">${api.avatarHTML(d.uid, d.au, 'xs')}<b>${esc(nameOf(d))}</b>${modeTag(d)}${timeTag(d.at)}</span>
-      ${whenOf(d) ? `<span class="diary-when">${esc(whenOf(d))}</span>` : ''}
-      <span class="diary-title">${esc(d.title)}</span>
-      ${d.locked ? '<span class="diary-excerpt is-locked">비밀번호를 입력하면 볼 수 있습니다.</span>' : `<span class="diary-excerpt">${esc(d.excerpt)}</span>`}
-      ${d.place ? `<span class="diary-place">${PIN}${esc(d.place)}</span>` : ''}
+  function groupOf(d) {
+    if (st.order === 'new') { const t = new Date(d.at); return `${t.getFullYear()}년 ${t.getMonth() + 1}월`; }
+    return d.year == null ? '작중 날짜 없음' : `${d.era ? d.era + ' ' : ''}${d.year}년`;
+  }
+  function dayOf(d) {
+    if (st.order === 'new') return new Date(d.at).getDate() + '일';
+    return d.month ? `${d.month}월${d.day ? ` ${d.day}일` : ''}` : '';
+  }
+  /** showDay: 바로 위 일기와 날짜가 같으면 되풀이하지 않음 */
+  const rowHTML = (d, showDay) => `<button type="button" class="diary-row" data-read="${esc(d.id)}">
+      <span class="diary-day">${showDay ? esc(dayOf(d)) : ''}</span>
+      <span class="diary-main">
+        <span class="diary-title">${esc(d.title)}</span>
+        ${d.locked ? '' : `<span class="diary-excerpt">${esc(d.excerpt)}</span>`}
+        <span class="diary-meta"><span>${esc(nameOf(d))}</span>${st.order === 'new' && whenOf(d) ? `<span>${esc(whenOf(d))}</span>` : ''}${d.place ? `<span>${esc(d.place)}</span>` : ''}${d.locked ? '<span>비밀번호로 잠김</span>' : modeText(d)}</span>
+      </span>
     </button>`;
+  function rowsHTML(list) {
+    let html = '', cur = null, day = null;
+    list.forEach(d => {
+      const g = groupOf(d);
+      if (g !== cur) { html += `<h3 class="diary-group">${esc(g)}</h3>`; cur = g; day = null; }
+      html += rowHTML(d, dayOf(d) !== day);
+      day = dayOf(d);
+    });
+    return html;
+  }
   async function renderList(box, params) {
     const aus = api.aus();
     let au = params.au != null ? params.au : Number(api.local.get('au')) || 0;
@@ -45,23 +60,20 @@ lychee.plugin('diary', api => {
   }
   function drawList(box, aus) {
     const list = sorted();
-    const chip = (v, label) => `<button type="button" class="au-chip" data-who="${v}" aria-pressed="${String(st.who) === String(v)}">${label}</button>`;
+    const pick = (name, label, opts, v) => `<select name="${name}" aria-label="${label}">${opts.map(([k, t]) => `<option value="${esc(k)}"${String(k) === String(v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
     box.innerHTML = `<div class="diary-page">
       <div class="diary-head">
-        <label class="diary-au">구분 <select>${[{ id: 0, name: api.auName(0) }].concat(aus).map(a =>
-          `<option value="${a.id}"${a.id === st.au ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
-        <div class="seg seg-sm" role="group" aria-label="정렬">
-          <button type="button" data-order="new" aria-pressed="${st.order === 'new'}">최신 순</button>
-          <button type="button" data-order="story" aria-pressed="${st.order === 'story'}">작중 날짜 순</button></div>
+        ${pick('au', '구분', [[0, api.auName(0)]].concat(aus.map(a => [a.id, a.name])), st.au)}
+        ${pick('who', '쓴 사람', [['all', '모두']].concat(api.members().map(m => [m.id, api.persona(m.id, st.au).displayName])), st.who)}
+        ${pick('order', '정렬', [['new', '최신 순'], ['story', '작중 날짜 순']], st.order)}
         <button type="button" class="btn btn-primary diary-add">일기 쓰기</button>
       </div>
-      <div class="diary-filters" role="group" aria-label="쓴 사람으로 거르기">${chip('all', '전체')}${api.members().map(m =>
-        chip(m.id, `${api.avatarHTML(m.id, st.au, 'xs')}${esc(api.persona(m.id, st.au).displayName)}`)).join('')}</div>
-      ${list.length ? `<div class="diary-list">${list.map(cardHTML).join('')}</div>` : api.emptyHTML(st.items.length ? '이 조건에 맞는 일기가 없습니다.' : '아직 일기가 없습니다.', st.items.length ? '' : '[일기 쓰기]로 추가합니다.')}
+      ${list.length ? `<div class="diary-list">${rowsHTML(list)}</div>` : api.emptyHTML(st.items.length ? '이 조건에 맞는 일기가 없습니다.' : '아직 일기가 없습니다.', st.items.length ? '' : '[일기 쓰기]로 추가합니다.')}
     </div>`;
-    box.querySelector('.diary-au select').addEventListener('change', e => api.go('list', { au: Number(e.target.value) }, { replace: true }));
-    box.querySelectorAll('[data-order]').forEach(b => b.addEventListener('click', () => { st.order = b.dataset.order; api.local.set('order', st.order); drawList(box, aus); }));
-    box.querySelectorAll('[data-who]').forEach(b => b.addEventListener('click', () => { st.who = b.dataset.who; drawList(box, aus); }));
+    const on = (name, fn) => box.querySelector(`.diary-head [name=${name}]`).addEventListener('change', e => fn(e.target.value));
+    on('au', v => api.go('list', { au: Number(v) }, { replace: true }));
+    on('who', v => { st.who = v; drawList(box, aus); });
+    on('order', v => { st.order = v; api.local.set('order', v); drawList(box, aus); });
     box.querySelectorAll('[data-read]').forEach(b => b.addEventListener('click', () => api.go('read', { au: st.au, id: b.dataset.read })));
     box.querySelector('.diary-add').addEventListener('click', () => openEdit(null, st.au));
   }
@@ -71,22 +83,28 @@ lychee.plugin('diary', api => {
     const d = await api.call('read', params.au || 0, params.id);
     if (d.locked) drawLocked(box, d); else drawRead(box, d);
   }
+  /** 지면 머리: 날짜와 장소를 적는 줄, 그 아래 제목 */
   const headHTML = d => `<header class="diary-top">
-      ${whenOf(d) ? `<p class="diary-when">${esc(whenOf(d))}</p>` : ''}
+      ${whenOf(d) || placeOf(d) ? `<p class="diary-line"><span>${esc(whenOf(d))}</span><span>${esc(placeOf(d))}</span></p>` : ''}
       <h2>${esc(d.title)}</h2>
-      <p class="diary-by">${api.avatarHTML(d.uid, d.au, 'xs')}<b>${esc(nameOf(d))}</b>${d.au ? `<span>${esc(api.auName(d.au))}</span>` : ''}${modeTag(d)}${timeTag(d.at)}${d.editedAt ? '<span>수정됨</span>' : ''}</p>
     </header>`;
-  const backHTML = '<button type="button" class="link-btn diary-back" data-x="list">일기 목록</button>';
+  /** 지면 끝: 쓴 사람의 이름. 사이트에 올린 때와 공개 범위는 그 아래 작게 */
+  const signHTML = d => `<p class="diary-sign">${api.avatarHTML(d.uid, d.au, 'xs')}<b>${esc(nameOf(d))}</b></p>`;
+  const infoHTML = d => `<span class="diary-meta">${d.au ? `<span>${esc(api.auName(d.au))}</span>` : ''}<span>${esc(api.fullTime(d.at))}${d.editedAt ? ' (수정됨)' : ''}</span>${modeText(d)}</span>`;
+  const backHTML = '<button type="button" class="link-btn" data-x="list">목록</button>';
   const bindBack = (box, d) => box.querySelector('[data-x="list"]').addEventListener('click', () => api.go('list', { au: d.au }));
   function drawLocked(box, d) {
-    box.innerHTML = `<div class="diary-page">${backHTML}<article class="diary-paper is-locked">${headHTML(d)}
-      <form class="diary-lock" novalidate>
-        ${svg('diary-lock-ico', LOCK_D)}
-        <p>비밀번호로 잠긴 일기입니다.</p>
-        ${d.hint ? `<p class="diary-hint">힌트: ${esc(d.hint)}</p>` : ''}
-        <div class="diary-lock-row"><input name="pw" type="text" maxlength="40" aria-label="비밀번호" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="submit" class="btn btn-primary">열기</button></div>
-        <p class="form-err" role="alert"></p>
-      </form></article></div>`;
+    box.innerHTML = `<div class="diary-page"><article class="diary-paper is-locked">${headHTML(d)}
+      <div class="diary-blank">
+        <form class="diary-lock" novalidate>
+          <label><span>비밀번호</span><input name="pw" type="text" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+          <button type="submit">열기</button>
+          ${d.hint ? `<p class="diary-hint">힌트: ${esc(d.hint)}</p>` : ''}
+          <p class="form-err" role="alert"></p>
+        </form>
+      </div>
+      ${signHTML(d)}
+    </article><footer class="diary-foot">${infoHTML(d)}${backHTML}</footer></div>`;
     bindBack(box, d);
     const f = box.querySelector('form');
     // 입력하는 동안에는 다른 일기가 바뀌어도 다시 그리지 않음
@@ -101,14 +119,13 @@ lychee.plugin('diary', api => {
     });
   }
   function drawRead(box, d) {
-    const place = d.place || d.postPlace;
-    box.innerHTML = `<div class="diary-page">${backHTML}<article class="diary-paper">${headHTML(d)}
-      ${place ? `<p class="diary-place">${PIN}${esc(place)}</p>` : ''}
+    box.innerHTML = `<div class="diary-page"><article class="diary-paper">${headHTML(d)}
       <div class="diary-body">${api.renderText(d.body)}</div>
-      ${d.posts.length ? `<section class="diary-posts"><h3>관련 글</h3>${d.posts.map(p => (p.gone ? '<p class="diary-gone">삭제되었거나 볼 수 없는 글</p>'
-        : `<button type="button" data-post="${Number(p.id)}">${esc(p.text || '(본문 없는 글)')}</button>`)).join('')}</section>` : ''}
-      ${d.uid === meId() ? '<footer class="diary-foot"><button type="button" class="link-btn" data-x="edit">수정</button><button type="button" class="link-btn danger" data-x="del">삭제</button></footer>' : ''}
-    </article></div>`;
+      ${signHTML(d)}
+    </article>
+    ${d.posts.length ? `<section class="diary-posts"><h3>관련 글</h3>${d.posts.map(p => (p.gone ? '<p>삭제되었거나 볼 수 없는 글</p>'
+      : `<button type="button" data-post="${Number(p.id)}">${esc(p.text || '(본문 없는 글)')}</button>`)).join('')}</section>` : ''}
+    <footer class="diary-foot">${infoHTML(d)}${backHTML}${d.uid === meId() ? '<button type="button" class="link-btn" data-x="edit">수정</button><button type="button" class="link-btn danger" data-x="del">삭제</button>' : ''}</footer></div>`;
     bindBack(box, d);
     box.querySelectorAll('[data-post]').forEach(b => b.addEventListener('click', () => api.openPost(Number(b.dataset.post))));
     if (d.uid !== meId()) return;
@@ -137,7 +154,7 @@ lychee.plugin('diary', api => {
     const opts = (n, unit, v) => Array.from({ length: n + 1 }, (_, i) => `<option value="${i}"${Number(v) === i ? ' selected' : ''}>${i ? i + unit : '없음'}</option>`).join('');
     api.openModal(api.modalHead(old ? '일기 수정' : '일기 쓰기') + `<form class="stack diary-form" novalidate>
       ${draft ? '<p class="hint-line">저장하지 않은 내용을 불러왔습니다. <button type="button" class="link-btn" data-x="reset">지우기</button></p>' : ''}
-      <div class="diary-writer"><span class="diary-by" data-who-box></span>${old ? `<input type="hidden" name="au" value="${Number(d.au)}">`
+      <div class="diary-writer"><span class="diary-sign" data-who-box></span>${old ? `<input type="hidden" name="au" value="${Number(d.au)}">`
         : `<label class="diary-au">구분 <select name="au">${aus.map(a => `<option value="${a.id}"${a.id === Number(d.au) ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>`}</div>
       <label>제목 <input name="title" maxlength="60" value="${esc(d.title)}"></label>
       <label>본문 <small>10,000자까지. 글처럼 **굵게**, __기울임__을 쓸 수 있습니다</small><textarea class="field" name="body" rows="10" maxlength="${BODY_MAX}">${esc(d.body)}</textarea></label>
@@ -211,8 +228,8 @@ lychee.plugin('diary', api => {
     // 관련 글 아래의 일기 표시(볼 수 있는 일기만 서버가 보냄)
     postExtra(post) {
       const list = (post.ext && post.ext.diary) || [];
-      return list.length ? `<div class="diary-chips">${list.map(d =>
-        `<button type="button" class="diary-chip" data-plugin-act="open" data-diary="${esc(d.id)}" data-au="${Number(d.au)}">${BOOK}<span>${esc(nameOf(d))}의 일기: ${esc(d.title)}</span>${d.mode === 'open' ? '' : LOCK}</button>`).join('')}</div>` : '';
+      return list.length ? `<div class="diary-refs">${list.map(d =>
+        `<button type="button" class="diary-ref" data-plugin-act="open" data-diary="${esc(d.id)}" data-au="${Number(d.au)}">일기 <b>${esc(d.title)}</b> <span>${esc(nameOf(d))}${d.mode === 'open' ? '' : ', ' + MODES[d.mode]}</span></button>`).join('')}</div>` : '';
     },
     actions: { open(el) { api.go('read', { au: Number(el.dataset.au), id: el.dataset.diary }); } },
     // 장소 보기 플러그인이 있으면 그 지도에 장소가 있는 일기를 더합니다(없어도 일기장은 그대로 동작)
