@@ -168,6 +168,7 @@ lychee.plugin('diary', api => {
     const aus = [{ id: 0, name: api.auName(0) }].concat(api.aus());
     if (!aus.some(a => a.id === Number(d.au))) d.au = au;
     const opts = (n, unit, v) => Array.from({ length: n + 1 }, (_, i) => `<option value="${i}"${Number(v) === i ? ' selected' : ''}>${i ? i + unit : '없음'}</option>`).join('');
+    let saved = false, kept = false; // kept: 이 창에서 쓰다가 저장하지 않은 내용이 이 기기에 남아 있음
     api.openModal(api.modalHead(old ? '일기 수정' : '일기 쓰기') + `<form class="stack diary-form" novalidate>
       ${draft ? '<p class="hint-line">저장하지 않은 내용을 불러왔습니다. <button type="button" class="link-btn" data-x="reset">지우기</button></p>' : ''}
       <div class="diary-writer"><span class="diary-sign" data-who-box></span>${old ? `<input type="hidden" name="au" value="${Number(d.au)}">`
@@ -235,8 +236,13 @@ lychee.plugin('diary', api => {
       }
       sync();
       const read = () => Object.fromEntries(FIELDS.map(k => [k, el[k].value]));
-      let saved = false;
-      const keep = () => { if (!saved) api.local.set(draftKey, read()); };
+      const keep = () => {
+        if (saved) return;
+        const v = read();
+        // 구분만 바꿨거나 쓴 것을 모두 되돌렸으면 남길 내용이 없음
+        kept = FIELDS.some(k => k !== 'au' && String(v[k]) !== String(base[k] == null ? '' : base[k]));
+        api.local.set(draftKey, kept ? v : null);
+      };
       f.addEventListener('input', () => { sync(); keep(); });
       f.addEventListener('change', () => { sync(); keep(); });
       const reset = f.querySelector('[data-x="reset"]');
@@ -265,7 +271,7 @@ lychee.plugin('diary', api => {
           api.go('read', { au: r.au, id: r.id }, { replace: !!old });
         } catch (ex) { err.textContent = api.errMsg(ex); } finally { btn.disabled = false; }
       });
-    });
+    }, () => { if (kept && !saved) api.toast('쓰던 일기를 이 기기에 저장했습니다.'); });
   }
 
   return {
