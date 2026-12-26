@@ -18,23 +18,14 @@ lychee.plugin('char-profile', api => {
         ${c.rows && c.rows.length ? `<table class="cp-table"><tbody>${c.rows.map(r => `<tr><th scope="row">${esc(r.k)}</th><td>${esc(r.v)}</td></tr>`).join('')}</tbody></table>` : ''}
       </div>
     </div>`;
-  const auSelect = aus => `<label class="cp-au">구분 <select>${[{ id: 0, name: api.auName(0) }].concat(aus).map(a =>
-    `<option value="${a.id}"${a.id === st.au ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>`;
-  const pickAu = params => {
-    const aus = api.aus();
-    let au = params.au != null ? params.au : Number(api.local.get('au')) || 0;
-    if (au && !aus.some(a => a.id === au)) au = 0;
-    st.au = au;
-    api.local.set('au', au);
-    return aus;
-  };
+  const auSelect = () => `<label class="cp-au">구분 <select>${api.auOptions(st.au)}</select></label>`;
   /** 확장 칸 그리기: 무언가 그린 확장이 있으면 true */
   const exts = async (name, box, ctx) => (api.renderExtensions ? (await api.renderExtensions(name, box, ctx)).some(r => r.result) : false);
 
   // ── 프로필 페이지(프로필 탭 줄의 [프로필] 단추) ──
   async function renderCard(box, params) {
     const uid = Number(params.id) || 0;
-    const aus = pickAu(params);
+    st.au = api.pickAu(params);
     const me = api.me();
     const mine = !!me && me.id === uid;
     const who = api.persona(uid, st.au);
@@ -43,7 +34,7 @@ lychee.plugin('char-profile', api => {
     box.innerHTML = `<div class="cp-page" style="--c:${esc(who.color)}">
       <div class="cp-person">${api.avatarHTML(uid, st.au, 'lg')}
         <div class="cp-person-name"><h3 class="cp-title">${esc(who.displayName)}</h3><span class="cp-handle">@${esc(who.handle)}</span></div>
-        ${aus.length ? auSelect(aus) : ''}</div>
+        ${api.aus().length ? auSelect() : ''}</div>
       <div class="cp-ext-top"></div>
       <div class="cp-main"></div>
       <div class="cp-ext-body"></div>
@@ -63,11 +54,11 @@ lychee.plugin('char-profile', api => {
 
   // ── 프로필 모음 ──
   async function renderList(box, params) {
-    const aus = pickAu(params);
+    st.au = api.pickAu(params);
     const r = await api.call('list', st.au);
     const people = api.members();
     box.innerHTML = `<div class="cp-page">
-      <div class="cp-head">${auSelect(aus)}<button type="button" class="btn btn-primary" data-x="add">페이지 추가</button></div>
+      <div class="cp-head">${auSelect()}<button type="button" class="btn btn-primary" data-x="add">페이지 추가</button></div>
       <h3 class="cp-sec">멤버</h3>
       <div class="cp-grid">${people.map(u => {
         const p = api.persona(u.id, st.au);
@@ -92,7 +83,7 @@ lychee.plugin('char-profile', api => {
 
   // ── 별도 페이지 하나 ──
   async function renderView(box, params) {
-    pickAu(params);
+    st.au = api.pickAu(params);
     let pg;
     try { pg = await api.call('getPage', st.au, params.id); } catch (e) {
       // 상대가 막 지운 페이지(또는 지우는 중에 다시 그림)
@@ -156,35 +147,19 @@ lychee.plugin('char-profile', api => {
         if (b.dataset.x === 'rm') b.closest('.cp-row').remove();
         if (b.dataset.x === 'noimg') f.elements.image.value = '';
       });
-      f.elements.file.addEventListener('change', async e => {
-        const file = e.target.files && e.target.files[0];
-        e.target.value = '';
-        if (!file) return;
-        const holder = f.querySelector('.file-btn');
-        holder.firstChild.textContent = '업로드 중…';
-        try { f.elements.image.value = await api.uploadImage(file, { kind: 'avatar', max: 1200 }); } catch (ex) { api.toast(api.errMsg(ex)); }
-        finally { holder.firstChild.textContent = '이미지 업로드'; }
-      });
-      f.addEventListener('submit', async e => {
-        e.preventDefault();
-        const err = f.querySelector('.form-err');
-        const btn = f.querySelector('[type=submit]');
-        err.textContent = '';
-        const card = { image: f.elements.image.value.trim(), text: f.elements.text.value, rows: readRows().filter(r => r.k || r.v) };
-        btn.disabled = true;
-        try {
-          // 확장 칸의 값을 먼저 검사(틀린 값이 있으면 아무것도 저장하지 않음)
-          const edits = (await extEdits).map(x => x.result).filter(x => x && typeof x.save === 'function');
-          for (const x of edits) if (typeof x.check === 'function') x.check();
-          let saved;
-          if (t.kind === 'mine') saved = await api.call('saveMine', t.au, card);
-          else saved = await api.call('savePage', t.au, Object.assign(card, { id: t.data ? t.data.id : '', title: f.elements.title.value }));
-          const key = t.kind === 'mine' ? t.ctx.key : saved.id;
-          for (const x of edits) await x.save({ au: t.au, kind: t.ctx.kind, key });
-          api.closeModal();
-          api.toast('저장했습니다.');
-          if (done) done(saved);
-        } catch (ex) { err.textContent = api.errMsg(ex); } finally { btn.disabled = false; }
+      api.onUpload(f.elements.file, { kind: 'avatar', max: 1200 }, url => { f.elements.image.value = url; });
+      api.onSubmit(f, async el => {
+        const card = { image: el.image.value.trim(), text: el.text.value, rows: readRows().filter(r => r.k || r.v) };
+        // 확장 칸의 값을 먼저 검사(틀린 값이 있으면 아무것도 저장하지 않음)
+        const edits = (await extEdits).map(x => x.result).filter(x => x && typeof x.save === 'function');
+        for (const x of edits) if (typeof x.check === 'function') x.check();
+        const saved = t.kind === 'mine' ? await api.call('saveMine', t.au, card)
+          : await api.call('savePage', t.au, Object.assign(card, { id: t.data ? t.data.id : '', title: el.title.value }));
+        const key = t.kind === 'mine' ? t.ctx.key : saved.id;
+        for (const x of edits) await x.save({ au: t.au, kind: t.ctx.kind, key });
+        api.closeModal();
+        api.toast('저장했습니다.');
+        if (done) done(saved);
       });
     });
   }

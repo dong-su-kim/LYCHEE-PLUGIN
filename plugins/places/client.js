@@ -397,8 +397,7 @@ lychee.plugin('places', api => {
     st.box = box;
     box.innerHTML = `<div class="pm-page">
       <div class="pm-head">
-        <label class="pm-au">구분 <select>${[{ id: 'all', name: '모든 구분' }, { id: 0, name: api.auName(0) }].concat(aus).map(a =>
-          `<option value="${a.id}"${String(a.id) === String(st.au) ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
+        <label class="pm-au">구분 <select>${api.auOptions(st.au, true)}</select></label>
         <span class="pm-sum"></span>
       </div>
       <div class="pm-pickbar" hidden><span></span><button type="button" class="btn pm-small" data-x="pick-cancel">취소</button></div>

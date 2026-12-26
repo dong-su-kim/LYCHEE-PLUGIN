@@ -19,23 +19,22 @@ const MODES = ['open', 'pw', 'secret'];
 const FONT_RE = /^(u:)?[a-z0-9-]{1,40}$/; // 사이트의 글꼴 키(u:는 사이트 관리에서 추가한 글꼴). 없는 글꼴이면 화면에서 본문 글꼴로 보입니다
 const ID_RE = /^(\d{1,9})-[a-z0-9]{4,20}$/;
 
-function line(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max); }
 function text(v) { return String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]+/g, '').trim(); }
 const cleanFont = v => { v = String(v == null ? '' : v); return v === 'site' || FONT_RE.test(v) ? v : ''; };
 /** 비밀번호 맞춰 보기용: 앞뒤 빈칸은 무시 */
-const cleanPw = v => line(v, 40);
+const cleanPw = (ctx, v) => ctx.line(v, 40);
 
 /** 입력 검사 */
-export function cleanDiary(x) {
+export function cleanDiary(ctx, x) {
   x = x && typeof x === 'object' ? x : {};
-  const title = line(x.title, 60);
+  const title = ctx.line(x.title, 60);
   if (!title) throw new Error('제목을 입력해 주세요.');
   const body = text(x.body);
   if (!body) throw new Error('본문을 입력해 주세요.');
   if (body.length > BODY_MAX) throw new Error('본문은 10,000자까지 쓸 수 있습니다.');
   const mode = MODES.includes(x.mode) ? x.mode : '';
   if (!mode) throw new Error('공개 범위를 골라 주세요.');
-  const pw = mode === 'pw' ? cleanPw(x.pw) : '';
+  const pw = mode === 'pw' ? cleanPw(ctx, x.pw) : '';
   if (mode === 'pw' && !pw) throw new Error('비밀번호를 입력해 주세요.');
   const hasYear = !(x.year === '' || x.year == null);
   const year = hasYear ? Number(x.year) : null;
@@ -49,16 +48,11 @@ export function cleanDiary(x) {
   const posts = Array.from(new Set((Array.isArray(x.posts) ? x.posts : []).map(Number)));
   if (posts.some(n => !Number.isInteger(n) || n < 1 || n > 999999999)) throw new Error('관련 글의 주소를 확인해 주세요.');
   if (posts.length > LINKS) throw new Error(`관련 글은 ${LINKS}개까지 넣을 수 있습니다.`);
-  return { title, body, mode, pw, hint: mode === 'pw' ? line(x.hint, 80) : '', era: hasYear ? line(x.era, 12) : '', year, month, day, place: line(x.place, 40), font: cleanFont(x.font), posts };
+  return { title, body, mode, pw, hint: mode === 'pw' ? ctx.line(x.hint, 80) : '', era: hasYear ? ctx.line(x.era, 12) : '', year, month, day, place: ctx.line(x.place, 40), font: cleanFont(x.font), posts };
 }
 /** 목록에 보일 본문 앞부분 */
 function excerptOf(body) { return body.replace(/\*\*|__/g, '').replace(/\s+/g, ' ').trim().slice(0, 120); }
 
-async function auArg(ctx, au) {
-  au = Number(au);
-  if (!(await ctx.auOk(au))) throw new Error('없는 구분입니다.');
-  return au;
-}
 const GONE = '삭제되었거나 볼 수 없는 일기입니다.';
 function ownerOf(id) {
   const m = ID_RE.exec(String(id || ''));
@@ -72,24 +66,18 @@ function shardKey(id) {
   for (const ch of String(id)) n = (n * 31 + ch.charCodeAt(0)) % 9973;
   return 'l:' + ownerOf(id) + ':' + (n % SHARDS);
 }
-/** 여러 값 읽기: D1은 질의 하나에 값을 100개까지만 받으므로 나눠서 */
-async function getMany(ctx, keys) {
-  const out = {};
-  for (let i = 0; i < keys.length; i += 90) Object.assign(out, await ctx.kv.getMany(keys.slice(i, i + 90)));
-  return out;
-}
 /** 부른 사람이 비밀번호를 맞히지 않은 일기의 번호. list: [{ id, mode, pv }] */
 async function lockedIds(ctx, list) {
   const need = list.filter(d => d.mode === 'pw' && ownerOf(d.id) !== ctx.me.id);
   if (!need.length) return new Set();
-  const got = await getMany(ctx, need.map(d => openKey(ctx.me.id, d.id)));
+  const got = await ctx.kv.getMany(need.map(d => openKey(ctx.me.id, d.id)));
   return new Set(need.filter(d => got[openKey(ctx.me.id, d.id)] !== d.pv).map(d => d.id));
 }
 /** 부른 사람에게 보이는 일기(남의 비공개 일기는 빼고). au: 구분 번호 또는 'all' */
 async function visible(ctx, au) {
   const keys = [];
   for (const u of ctx.users) keys.push(...await ctx.kv.list('d:' + u.id + ':' + (au === 'all' ? '' : au + ':')));
-  const got = await getMany(ctx, keys);
+  const got = await ctx.kv.getMany(keys);
   return keys.map(k => got[k]).filter(d => d && (d.mode !== 'secret' || d.uid === ctx.me.id));
 }
 /** 화면으로 보낼 모양. 잠긴 일기에서는 본문 앞부분·장소·관련 글을 뺍니다 */
@@ -102,8 +90,8 @@ function view(d, locked) {
 async function postPlaces(ctx, list) {
   const out = new Map();
   const need = list.filter(d => !d.place && d.links.length);
-  if (!need.length || typeof ctx.threadEvents !== 'function') return out;
-  const byRoot = new Map((await ctx.threadEvents('all', { places: true })).map(t => [Number(t.postId), line(t.place, 40)]));
+  if (!need.length) return out;
+  const byRoot = new Map((await ctx.threadEvents('all', { places: true })).map(t => [Number(t.postId), ctx.line(t.place, 40)]));
   for (const d of need) {
     const hit = d.links.find(l => byRoot.get(l.root));
     if (hit) out.set(d.id, byRoot.get(hit.root));
@@ -117,7 +105,7 @@ async function fontOf(ctx, d) {
 }
 /** 부른 사람이 읽을 수 있는 일기 하나. 남의 비공개 일기는 없는 일기와 같게 답합니다 */
 async function readable(ctx, au, id) {
-  const d = await ctx.kv.get(metaKey(await auArg(ctx, au), id));
+  const d = await ctx.kv.get(metaKey(await ctx.auArg(au), id));
   if (!d || (d.mode === 'secret' && d.uid !== ctx.me.id)) throw new Error(GONE);
   return d;
 }
@@ -131,7 +119,7 @@ async function full(ctx, d) {
   const out = Object.assign(view(d, false), { body: String((await ctx.kv.get('b:' + d.id)) || ''), posts: [] });
   for (const l of d.links) {
     const p = await ctx.post(l.id);
-    const cw = p && !p.deleted ? line(p.cw, 80) : '';
+    const cw = p && !p.deleted ? ctx.line(p.cw, 80) : '';
     out.posts.push(p && !p.deleted ? { id: l.id, text: cw ? '[CW] ' + cw : excerptOf(String(p.content || '')).slice(0, 80) } : { id: l.id, gone: true });
   }
   out.showFont = await fontOf(ctx, d);
@@ -159,7 +147,7 @@ export default {
   api: {
     /** 그 구분의 일기 목록(정렬·거르기는 화면에서) */
     async list(ctx, au) {
-      const list = await visible(ctx, await auArg(ctx, au));
+      const list = await visible(ctx, await ctx.auArg(au));
       const locked = await lockedIds(ctx, list);
       return { items: list.map(d => view(d, locked.has(d.id))) };
     },
@@ -172,7 +160,7 @@ export default {
     async unlock(ctx, au, id, pw) {
       const d = await readable(ctx, au, id);
       if (d.mode === 'pw' && d.uid !== ctx.me.id) {
-        if (cleanPw(pw) !== d.pw) throw new Error('비밀번호가 맞지 않습니다.');
+        if (cleanPw(ctx, pw) !== d.pw) throw new Error('비밀번호가 맞지 않습니다.');
         try {
           await ctx.kv.put(openKey(ctx.me.id, id), d.pv);
           for (const l of d.links) await ctx.touchPost(l.id); // 관련 글 아래에 이 일기가 보이도록
@@ -182,8 +170,8 @@ export default {
     },
     /** 새 일기(form.id 없음) 또는 수정. 구분은 새로 쓸 때만 정합니다. form.notify: 멤버에게 앱 알림 */
     async save(ctx, au, form) {
-      au = await auArg(ctx, au);
-      const c = cleanDiary(form);
+      au = await ctx.auArg(au);
+      const c = cleanDiary(ctx, form);
       const me = ctx.me.id;
       const old = form.id ? await mine(ctx, au, form.id) : null;
       if (!old && (await ctx.kv.list('d:' + me + ':')).length >= MAX) throw new Error(`일기는 한 사람이 ${MAX}개까지 쓸 수 있습니다.`);
@@ -196,7 +184,7 @@ export default {
         links.push({ id: n, root: Number(p.rootId) || n });
       }
       const now = ctx.now();
-      const id = old ? old.id : me + '-' + now.toString(36) + ctx.randInt(1296).toString(36).padStart(2, '0');
+      const id = old ? old.id : me + '-' + ctx.newId();
       const d = {
         id, uid: me, au, title: c.title, mode: c.mode, pw: c.pw, hint: c.hint,
         pv: (old ? old.pv : 0) + (old && old.pw === c.pw ? 0 : 1), // 비밀번호가 바뀌면 다시 잠김
@@ -208,7 +196,7 @@ export default {
       await saveLinks(ctx, old, d);
       await ctx.touch();
       // 새 일기, 또는 비공개였다가 보이게 된 일기만 알립니다
-      if (form.notify && d.mode !== 'secret' && (!old || old.mode === 'secret') && typeof ctx.notify === 'function') {
+      if (form.notify && d.mode !== 'secret' && (!old || old.mode === 'secret')) {
         const who = await ctx.persona(me, au);
         const msg = `${who ? who.displayName : ''}의 새 일기${d.mode === 'pw' ? '(비밀번호)' : ''}: ${d.title}`;
         for (const u of ctx.users) if (u.id !== me) ctx.notify(u.id, msg, { page: 'read', au, id });
@@ -219,7 +207,7 @@ export default {
     async fonts(ctx) { return (await ctx.kv.get('f:' + ctx.me.id)) || {}; },
     /** 그 구분의 내 기본 글꼴 바꾸기(빈 글자면 사이트의 본문 글꼴) */
     async setFont(ctx, au, font) {
-      au = await auArg(ctx, au);
+      au = await ctx.auArg(au);
       const map = (await ctx.kv.get('f:' + ctx.me.id)) || {};
       font = cleanFont(font);
       if (font && font !== 'site') map[au] = font; else delete map[au];
@@ -238,7 +226,7 @@ export default {
     },
     /** 장소 보기용: 그 구분(또는 'all')에서 부른 사람이 읽을 수 있고 장소가 있는 일기 */
     async placed(ctx, au) {
-      if (au !== 'all') au = await auArg(ctx, au);
+      if (au !== 'all') au = await ctx.auArg(au);
       let list = await visible(ctx, au);
       if (au === 'all') { // 지운 구분의 일기는 빼고
         const live = new Set([0].concat((await ctx.aus()).map(a => Number(a.id))));
@@ -257,7 +245,7 @@ export default {
     if (!ctx.me || !posts.length) return;
     const keys = [];
     for (const u of ctx.users) for (let i = 0; i < SHARDS; i++) keys.push('l:' + u.id + ':' + i);
-    const maps = await getMany(ctx, keys);
+    const maps = await ctx.kv.getMany(keys);
     const want = new Set(posts.map(p => Number(p.id)));
     const hits = [];
     for (const map of Object.values(maps)) {

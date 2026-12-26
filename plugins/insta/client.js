@@ -329,19 +329,11 @@ lychee.plugin('insta', api => {
       input.focus();
       input.select();
       box.querySelector('[data-ig-close]').addEventListener('click', () => api.closeModal());
-      form.addEventListener('submit', async e => {
-        e.preventDefault();
-        const btn = form.querySelector('[type=submit]');
-        btn.disabled = true;
-        try {
-          const r = await api.call('setCount', id, input.value);
-          api.applyPost(r);
-          api.closeModal();
-          api.toast(r.ext.insta.n ? `좋아요 수를 ${r.ext.insta.n}개로 보여 줍니다.` : '멤버가 누른 좋아요 수를 보여 줍니다.');
-        } catch (ex) {
-          form.querySelector('.ig-err').textContent = api.errMsg(ex);
-          btn.disabled = false;
-        }
+      api.onSubmit(form, async () => {
+        const r = await api.call('setCount', id, input.value);
+        api.applyPost(r);
+        api.closeModal();
+        api.toast(r.ext.insta.n ? `좋아요 수를 ${r.ext.insta.n}개로 보여 줍니다.` : '멤버가 누른 좋아요 수를 보여 줍니다.');
       });
     });
   }
@@ -373,24 +365,14 @@ lychee.plugin('insta', api => {
       const form = box.querySelector('form');
       form.elements.url.focus();
       box.querySelector('[data-ig-close]').addEventListener('click', () => api.closeModal());
-      form.addEventListener('submit', async e => {
-        e.preventDefault();
-        const f = form.elements;
-        const err = form.querySelector('.ig-err');
+      api.onSubmit(form, async f => {
         const start = parseTime(f.start.value);
-        if (Number.isNaN(start)) { err.textContent = '시작 시각은 1:30처럼 분:초로 적어 주세요.'; return; }
-        const btn = form.querySelector('[type=submit]');
-        btn.disabled = true;
-        try {
-          const r = await api.call('setMusic', id, { url: f.url.value, title: f.title.value, artist: f.artist.value, start, len: f.len.value });
-          if (player.id === id) stopMusic();
-          api.applyPost(r);
-          api.closeModal();
-          api.toast(`노래를 넣었습니다: ${songLine(r.ext.insta.music)}`);
-        } catch (ex) {
-          err.textContent = api.errMsg(ex);
-          btn.disabled = false;
-        }
+        if (Number.isNaN(start)) throw api.formError('시작 시각은 1:30처럼 분:초로 적어 주세요.');
+        const r = await api.call('setMusic', id, { url: f.url.value, title: f.title.value, artist: f.artist.value, start, len: f.len.value });
+        if (player.id === id) stopMusic();
+        api.applyPost(r);
+        api.closeModal();
+        api.toast(`노래를 넣었습니다: ${songLine(r.ext.insta.music)}`);
       });
     });
   }

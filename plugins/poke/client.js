@@ -94,8 +94,7 @@ lychee.plugin('poke', api => {
     const others = api.members().filter(u => u.id !== meId() && !gotIds.has(u.id));
     const focus = Number(params && params.id) || 0;
     box.innerHTML = `<div class="pk-page">
-      ${aus.length && others.length ? `<div class="pk-head"><label class="pk-au">이 구분의 이름으로 <select>${[{ id: 0, name: api.auName(0) }].concat(aus).map(a =>
-        `<option value="${a.id}"${a.id === st.au ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label></div>` : ''}
+      ${aus.length && others.length ? `<div class="pk-head"><label class="pk-au">이 구분의 이름으로 <select>${api.auOptions(st.au)}</select></label></div>` : ''}
       ${got.length ? `<h2 class="pk-sec">받은 콕 찌르기 <span class="pk-count">${got.length}</span></h2><ul class="pk-list">${got.map(gotRow).join('')}</ul>` : ''}
       ${others.length ? `<h2 class="pk-sec">멤버</h2><ul class="pk-list">${others.map(u => memberRow(u, u.id === focus)).join('')}</ul>`
         : got.length ? '' : api.emptyHTML('콕 찌를 멤버가 없습니다.', '가입 코드를 알려 주면 상대가 계정을 만들 수 있습니다.')}

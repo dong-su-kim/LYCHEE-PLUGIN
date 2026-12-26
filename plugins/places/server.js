@@ -41,12 +41,6 @@ export function parseResults(text) {
   }
   return out;
 }
-async function auArg(ctx, au) {
-  if (au === 'all') return 'all';
-  au = Number(au);
-  if (!(await ctx.auOk(au))) throw new Error('없는 구분입니다.');
-  return au;
-}
 const sleep = ms => new Promise(res => setTimeout(res, ms));
 
 // 지도 자료: 웹 메르카토르 정수 격자(한 바퀴 q칸)의 SVG 경로. lo = 넓게 볼 때(1:1억 1천만), hi = 가까이 볼 때(1:5천만)
@@ -63,7 +57,7 @@ export default {
      * extra: 화면이 다른 플러그인(연표)에서 받은 장소 글자들. extraKeys: 그 순서대로의 장소 키
      */
     async list(ctx, au, extra) {
-      au = await auArg(ctx, au);
+      if (au !== 'all') au = await ctx.auArg(au);
       const all = typeof ctx.threadEvents === 'function' ? await ctx.threadEvents(au, { places: true }) : [];
       const threads = all.filter(t => line(t.place, 80));
       const keys = {};
@@ -75,9 +69,7 @@ export default {
       for (const t of threads) t.key = await keyFor(t.place);
       const extraKeys = [];
       for (const p of (Array.isArray(extra) ? extra : []).slice(0, EXTRA_MAX)) extraKeys.push(normPlace(p) ? await keyFor(p) : '');
-      // D1은 질의 하나에 값을 100개까지만 받으므로 나눠서
-      const spotKeys = Object.values(keys), got = {};
-      for (let i = 0; i < spotKeys.length; i += 90) Object.assign(got, await ctx.kv.getMany(spotKeys.slice(i, i + 90)));
+      const got = await ctx.kv.getMany(Object.values(keys));
       const spots = {};
       Object.keys(got).forEach(k => {
         const v = got[k];

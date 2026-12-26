@@ -63,21 +63,18 @@ lychee.plugin('diary', api => {
     return html;
   }
   async function renderList(box, params) {
-    const aus = api.aus();
-    let au = params.au != null ? params.au : Number(api.local.get('au')) || 0;
-    if (au && !aus.some(a => a.id === au)) au = 0;
+    const au = api.pickAu(params);
     if (au !== st.au) st.who = 'all';
     st.au = au;
-    api.local.set('au', au);
     st.items = (await api.call('list', au)).items;
-    drawList(box, aus);
+    drawList(box);
   }
-  function drawList(box, aus) {
+  function drawList(box) {
     const list = sorted();
     const pick = (name, label, opts, v) => `<select name="${name}" aria-label="${label}">${opts.map(([k, t]) => `<option value="${esc(k)}"${String(k) === String(v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
     box.innerHTML = `<div class="diary-page">
       <div class="diary-head">
-        ${pick('au', '구분', [[0, api.auName(0)]].concat(aus.map(a => [a.id, a.name])), st.au)}
+        <select name="au" aria-label="구분">${api.auOptions(st.au)}</select>
         ${pick('who', '쓴 사람', [['all', '모두']].concat(api.members().map(m => [m.id, api.persona(m.id, st.au).displayName])), st.who)}
         ${pick('order', '정렬', [['new', '최신 순'], ['story', '작중 날짜 순']], st.order)}
         <button type="button" class="btn btn-primary diary-add">일기 쓰기</button>
@@ -86,8 +83,8 @@ lychee.plugin('diary', api => {
     </div>`;
     const on = (name, fn) => box.querySelector(`.diary-head [name=${name}]`).addEventListener('change', e => fn(e.target.value));
     on('au', v => api.go('list', { au: Number(v) }, { replace: true }));
-    on('who', v => { st.who = v; drawList(box, aus); });
-    on('order', v => { st.order = v; api.local.set('order', v); drawList(box, aus); });
+    on('who', v => { st.who = v; drawList(box); });
+    on('order', v => { st.order = v; api.local.set('order', v); drawList(box); });
     box.querySelectorAll('[data-read]').forEach(b => b.addEventListener('click', () => api.go('read', { au: st.au, id: b.dataset.read })));
     box.querySelector('.diary-add').addEventListener('click', () => openEdit(null, st.au));
   }
@@ -124,13 +121,8 @@ lychee.plugin('diary', api => {
     const f = box.querySelector('form');
     // 입력하는 동안에는 다른 일기가 바뀌어도 다시 그리지 않음
     f.elements.pw.addEventListener('input', () => f.toggleAttribute('data-pl-busy', !!f.elements.pw.value));
-    f.addEventListener('submit', async e => {
-      e.preventDefault();
-      const err = f.querySelector('.form-err'), btn = f.querySelector('[type=submit]');
-      err.textContent = '';
-      btn.disabled = true;
-      try { drawRead(box, await api.call('unlock', d.au, d.id, f.elements.pw.value)); }
-      catch (ex) { err.textContent = api.errMsg(ex); f.elements.pw.select(); } finally { btn.disabled = false; }
+    api.onSubmit(f, async el => {
+      try { drawRead(box, await api.call('unlock', d.au, d.id, el.pw.value)); } catch (ex) { el.pw.select(); throw ex; }
     });
   }
   function drawRead(box, d) {
@@ -153,11 +145,6 @@ lychee.plugin('diary', api => {
   }
 
   // ── 쓰기 ──
-  /** '123', '#/post/123', 'https://…/#/post/123' → 123. 알 수 없으면 0 */
-  function postIdOf(v) {
-    const m = v.match(/^(\d{1,9})$/) || v.match(/#\/post\/(\d{1,9})\/?$/) || v.match(/[?&]post=(\d{1,9})/);
-    return m ? Number(m[1]) : 0;
-  }
   const FIELDS = ['au', 'title', 'body', 'era', 'year', 'month', 'day', 'place', 'posts', 'mode', 'pw', 'hint'].concat(hasFonts ? ['font'] : []);
   function openEdit(old, au) {
     const draftKey = 'draft.' + (old ? old.id : 'new');
@@ -165,14 +152,13 @@ lychee.plugin('diary', api => {
       : { au, title: '', body: '', era: api.local.get('era.' + au) || '', year: '', month: 0, day: 0, place: '', posts: '', mode: 'open', pw: '', hint: '', font: '' };
     const draft = api.local.get(draftKey);
     const d = Object.assign({}, base, draft || {});
-    const aus = [{ id: 0, name: api.auName(0) }].concat(api.aus());
-    if (!aus.some(a => a.id === Number(d.au))) d.au = au;
+    if (Number(d.au) && !api.aus().some(a => a.id === Number(d.au))) d.au = au;
     const opts = (n, unit, v) => Array.from({ length: n + 1 }, (_, i) => `<option value="${i}"${Number(v) === i ? ' selected' : ''}>${i ? i + unit : '없음'}</option>`).join('');
     let saved = false, kept = false; // kept: 이 창에서 쓰다가 저장하지 않은 내용이 이 기기에 남아 있음
     api.openModal(api.modalHead(old ? '일기 수정' : '일기 쓰기') + `<form class="stack diary-form" novalidate>
       ${draft ? '<p class="hint-line">저장하지 않은 내용을 불러왔습니다. <button type="button" class="link-btn" data-x="reset">지우기</button></p>' : ''}
       <div class="diary-writer"><span class="diary-sign" data-who-box></span>${old ? `<input type="hidden" name="au" value="${Number(d.au)}">`
-        : `<label class="diary-au">구분 <select name="au">${aus.map(a => `<option value="${a.id}"${a.id === Number(d.au) ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>`}</div>
+        : `<label class="diary-au">구분 <select name="au">${api.auOptions(d.au)}</select></label>`}</div>
       <div class="diary-write">
       <label>제목 <input name="title" maxlength="60" value="${esc(d.title)}"></label>
       <label>본문 <small>10,000자까지. 글처럼 **굵게**, __기울임__을 쓸 수 있습니다</small><textarea class="field" name="body" rows="10" maxlength="${BODY_MAX}">${esc(d.body)}</textarea></label>
@@ -247,29 +233,23 @@ lychee.plugin('diary', api => {
       f.addEventListener('change', () => { sync(); keep(); });
       const reset = f.querySelector('[data-x="reset"]');
       if (reset) reset.addEventListener('click', () => { api.local.set(draftKey, null); openEdit(old, au); });
-      f.addEventListener('submit', async e => {
-        e.preventDefault();
-        const v = read(), err = f.querySelector('.form-err'), btn = f.querySelector('[type=submit]');
-        const fail = (msg, x) => { err.textContent = msg; if (x) x.focus(); };
-        err.textContent = '';
-        if (!v.title.trim()) return fail('제목을 입력해 주세요.', el.title);
-        if (!v.body.trim()) return fail('본문을 입력해 주세요.', el.body);
-        if (el.year.validity.badInput) return fail('연도는 숫자로 입력해 주세요.', el.year);
-        if (Number(v.month) && v.year === '') return fail('월을 적으려면 연도를 입력해 주세요.', el.year);
-        if (Number(v.day) && !Number(v.month)) return fail('일을 적으려면 월도 골라 주세요.', el.month);
-        const posts = v.posts.split(/\s+/).filter(Boolean).map(postIdOf);
-        if (posts.includes(0)) return fail('관련 글은 글 주소(#/post/번호가 든 주소)나 번호로 넣어 주세요.', el.posts);
-        if (v.mode === 'pw' && !v.pw.trim()) return fail('비밀번호를 입력해 주세요.', el.pw);
-        btn.disabled = true;
-        try {
-          const r = await api.call('save', Number(v.au), Object.assign(v, { id: old ? old.id : '', posts, notify: el.notify.checked }));
-          saved = true;
-          api.local.set(draftKey, null);
-          if (r.year != null) api.local.set('era.' + r.au, r.era);
-          api.closeModal();
-          api.toast(old ? '일기를 수정했습니다.' : '일기를 저장했습니다.');
-          api.go('read', { au: r.au, id: r.id }, { replace: !!old });
-        } catch (ex) { err.textContent = api.errMsg(ex); } finally { btn.disabled = false; }
+      api.onSubmit(f, async () => {
+        const v = read(), fail = api.formError;
+        if (!v.title.trim()) throw fail('제목을 입력해 주세요.', el.title);
+        if (!v.body.trim()) throw fail('본문을 입력해 주세요.', el.body);
+        if (el.year.validity.badInput) throw fail('연도는 숫자로 입력해 주세요.', el.year);
+        if (Number(v.month) && v.year === '') throw fail('월을 적으려면 연도를 입력해 주세요.', el.year);
+        if (Number(v.day) && !Number(v.month)) throw fail('일을 적으려면 월도 골라 주세요.', el.month);
+        const posts = v.posts.split(/\s+/).filter(Boolean).map(api.postId);
+        if (posts.includes(-1)) throw fail('관련 글은 글 주소(#/post/번호가 든 주소)나 번호로 넣어 주세요.', el.posts);
+        if (v.mode === 'pw' && !v.pw.trim()) throw fail('비밀번호를 입력해 주세요.', el.pw);
+        const r = await api.call('save', Number(v.au), Object.assign(v, { id: old ? old.id : '', posts, notify: el.notify.checked }));
+        saved = true;
+        api.local.set(draftKey, null);
+        if (r.year != null) api.local.set('era.' + r.au, r.era);
+        api.closeModal();
+        api.toast(old ? '일기를 수정했습니다.' : '일기를 저장했습니다.');
+        api.go('read', { au: r.au, id: r.id }, { replace: !!old });
       });
     }, () => { if (kept && !saved) api.toast('쓰던 일기를 이 기기에 저장했습니다.'); });
   }
