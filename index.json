@@ -49,6 +49,9 @@
       "sha256": { "plugin.json": "e7a51ef44ab60d8ddcd3a77d16aa23c1d244099f2f46956dba1b907d6056574d", "server.js": "c7cb24ab17a9a6d11cede162cd1005a62ad0a69ffa42d896feda57559a6a126c", "client.js": "d95f3ea9699c8715dd53fea2c34bb89dd6e1eaf38ca05955c55dda08d65b96e0", "style.css": "1f4cb42bfcdd8f30c6f00fc8414edc9aa41c0fbd03256a0d247a47980bed77c4" } },
     { "id": "trpg-log", "name": "TRPG 기록", "version": "1.0.3", "kind": "code", "author": "리치",
       "description": "코코포리아(로그 출력 .html·.zip, JSON)와 Roll20(채팅 기록 페이지를 저장한 .html, 붙여넣기) 로그를 올려 사이트에서 읽습니다. 탭·화자·주사위로 거르기, 찾기, 판정 색 표시, 구분별 정리, 텍스트로 받기. 로그는 압축·암호화해 저장합니다.", "path": "plugins/trpg-log",
-      "sha256": { "plugin.json": "1146e977f4d1a03b0484c9dcca61ffd9686afbe659001b90f31298ff5bcf96ab", "server.js": "ffc446b2689a236fb9dacce72cb364706e45e00f16bc9618c032b7d155f127bf", "client.js": "9d36a6b5fc015221a6d2e632ebe1e9826382dd02119270cbe92931542113ec8d", "style.css": "3c3d6e0c8e7e7e7dde338075c774f138544d28b97b782204fcc122b3245ef475" } }
+      "sha256": { "plugin.json": "1146e977f4d1a03b0484c9dcca61ffd9686afbe659001b90f31298ff5bcf96ab", "server.js": "ffc446b2689a236fb9dacce72cb364706e45e00f16bc9618c032b7d155f127bf", "client.js": "9d36a6b5fc015221a6d2e632ebe1e9826382dd02119270cbe92931542113ec8d", "style.css": "3c3d6e0c8e7e7e7dde338075c774f138544d28b97b782204fcc122b3245ef475" } },
+    { "id": "discord-import", "name": "디스코드 기록 가져오기", "version": "1.0.0", "kind": "code", "author": "리치",
+      "description": "디스코드에서 받은 데이터 패키지(.zip, messages.json)의 내 메시지를 원래 보낸 날짜의 글로 가져옵니다. 두 사람이 각자 가져오면 같은 대화를 보낸 시각 순서로 이어 타래로 만듭니다.", "path": "plugins/discord-import",
+      "sha256": { "plugin.json": "ab69771a641ba0dcfc04d2b0be14dc2516cb8c255d2f3e104e52444d811ceb9b", "client.js": "e1d310c5110c8f911bce2cdb20090683874125cc3bc8f272df742c3585c97f40", "style.css": "c6f8b64d6e561527ddbdfec42d2ba54cabe81f40c8efdc3dd6fc1068a808c990" } }
   ]
 }

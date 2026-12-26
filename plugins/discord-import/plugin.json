@@ -1,0 +1,12 @@
+{
+  "lychee": 1,
+  "id": "discord-import",
+  "name": "디스코드 기록 가져오기",
+  "version": "1.0.0",
+  "author": "리치",
+  "description": "디스코드에서 받은 데이터 패키지(.zip, messages.json)의 내 메시지를 원래 보낸 날짜의 글로 가져옵니다. 두 사람이 각자 가져오면 같은 대화를 보낸 시각 순서로 이어 타래로 만듭니다.",
+  "kind": "code",
+  "client": "client.js",
+  "style": "style.css",
+  "permissions": []
+}
